@@ -1,0 +1,5 @@
+priority,label,path,host,kind,enabled,note
+1,External drive (videos),/Volumes/TAPES/VDO,mac,video,1,example - change to your own folder
+1,External drive (covers),/Volumes/TAPES/Covers,mac,cover,1,example
+5,Windows D: videos,D:\VDO,windows,video,1,example
+5,Windows D: covers,D:\VDO\Covers,windows,cover,1,example

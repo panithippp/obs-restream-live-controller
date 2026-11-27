@@ -1,0 +1,987 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RERUN ควบคุมไลฟ์</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Tahoma,sans-serif;margin:0;background:#f4f5f7;color:#222}
+header{background:#1d3557;color:#fff;padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px} .pill{padding:2px 10px;border-radius:12px;background:#457b9d;font-size:13px}
+.red{background:#c0392b!important}.green{background:#2e8b57!important}.amber{background:#d68910!important}
+nav button{background:none;border:0;color:#fff;font-size:15px;padding:6px 10px;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{border-color:#ffd166}
+main{padding:14px;max-width:1200px;margin:auto} section{display:none} section.on{display:block}
+.card{background:#fff;border-radius:8px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h3{margin:0 0 8px} table{border-collapse:collapse;width:100%;font-size:14px} td,th{border-bottom:1px solid #eee;padding:5px 6px;text-align:left;vertical-align:top}
+.done{color:#2e8b57}.pend{color:#888}.miss{color:#c0392b} pre{white-space:pre-wrap;background:#fafafa;border:1px solid #eee;padding:8px;border-radius:6px;max-height:340px;overflow:auto}
+button.b{padding:7px 12px;margin:3px;border-radius:6px;border:1px solid #1d3557;background:#fff;cursor:pointer}
+button.b.p{background:#1d3557;color:#fff} button.b.d{border-color:#c0392b;color:#c0392b}
+input,select,textarea{font:inherit;padding:4px;border:1px solid #ccc;border-radius:4px;width:100%;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px} label{font-size:13px;color:#555}
+.warn{color:#c0392b;font-size:13px}
+.fld{margin-top:6px}.fld label{display:inline}.tb{padding:2px 8px!important;font-size:12px}
+.tp{border:2px solid #457b9d;border-radius:8px;padding:10px;margin:8px 0;background:#f8fbff}.tph{margin-bottom:6px}
+.tpbox{background:#fff;border:1px solid #dde5ee;border-radius:6px;padding:8px}.tpres{max-height:180px;overflow:auto;margin:4px 0;font-size:13px}
+.tpres div{padding:3px 4px;border-bottom:1px solid #eee;cursor:pointer}.tpres div:hover,.tpres div.sel{background:#e6f0fa}
+.tpprev{background:#fff;border:1px solid #457b9d;min-height:2em;max-height:220px}.chip{display:inline-block;background:#e6f0fa;border-radius:10px;padding:1px 8px;margin:2px;cursor:pointer}
+.src{font-size:11px;border-radius:4px;padding:0 4px;color:#fff}.src.database{background:#2e8b57}.src.manual{background:#d68910}.src.derived{background:#457b9d}.src.live{background:#888}.src.plan{background:#1d3557}.src.empty,.src.missing{background:#c0392b}
+.ok{color:#2e8b57} .small{font-size:12px;color:#666} td input,td select,td textarea{font-size:13px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal div{background:#f7f9fc;border:1px solid #e3e8ef;border-radius:6px;min-height:64px;padding:4px;font-size:12px}
+.cal .hd{background:none;border:0;min-height:0;font-weight:bold;text-align:center}.cal .today{border-color:#1d3557}
+.tag{display:inline-block;background:#457b9d;color:#fff;border-radius:4px;padding:0 4px;margin:1px 0}.tag.rr{background:#1d3557}.tag.dry{background:#d68910}
+.insv{width:auto!important;max-width:15em;font-size:12px;margin-left:4px}.stp{border:1px solid #cfd8e3;border-radius:8px;padding:8px;margin:8px 0;background:#fbfdff}.stp.off{opacity:.55}.sth{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sth input,.sth select{width:auto}
+.stp .grid{margin-top:6px}.lgbox{background:#fff8d6;border:1px solid #e6cf6a;border-radius:6px;padding:8px;font-size:14px}.lgbox p{margin:3px 0}.lgcode{font-size:16px;margin:6px 0;padding:6px;background:#e6f0fa;border-radius:6px}
+.chk{display:inline-block;margin-right:10px;font-size:13px}.chk input{width:auto}.grp td{background:#eef3f8;font-weight:bold}.tag2{font-size:11px;background:#eee;border-radius:4px;padding:0 4px;margin-right:2px}
+.rsp td,.rsp th{font-size:13px}.rsp .st{display:inline-block;border-radius:10px;padding:1px 9px;color:#fff;background:#888;white-space:nowrap}.rsp .st.streaming{background:#2e8b57}.rsp .st.connecting,.rsp .st.waiting{background:#d68910}.rsp .st.disconnected{background:#c0392b}.rsp .st.off{background:#888}
+.kpi{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}.kpi div{background:#f4f8fc;border:1px solid #dde5ee;border-radius:8px;padding:6px 12px;min-width:110px}.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:#666}
+.rsacc td{font-size:13px}.rsacc tr.act td{background:#eefaf1}.rsurl{background:#fff8d6;border:1px solid #e6cf6a;border-radius:6px;padding:6px 8px;font-family:monospace;font-size:13px;word-break:break-all}
+.fq td{font-size:14px;vertical-align:middle}.fq .tm{white-space:nowrap;font-family:monospace;font-size:14px}.fq .tm small{display:block;color:#666;font-size:11px}.fq tr.off td{opacity:.45;text-decoration:line-through}.fq tr.dn td{background:#f1faf4}.fq tr.nx td{background:#fff8d6}
+.fq .ty{font-weight:bold}.fq .sm{color:#444}.fq .stt{white-space:nowrap}.fq .num{color:#999;width:2em}
+.fpd div{padding:5px 8px;border-bottom:1px solid #eee;cursor:pointer;font-size:14px}.fpd div:hover{background:#e6f0fa}
+.fpf{color:#888;font-size:12px;max-height:90px;overflow:auto;margin-top:4px}.pg{height:8px;background:#e3e8ef;border-radius:4px;overflow:hidden;min-width:120px}.pg i{display:block;height:100%;background:#2e8b57}
+.fpr{display:inline-block;background:#e6f0fa;border-radius:12px;padding:2px 10px;margin:2px;cursor:pointer;font-size:13px}.fpr:hover{background:#cfe2f5}
+.ssh tr.cand td{font-size:13px}.pwbox{background:#fff8d6;border:1px solid #e6cf6a;border-radius:6px;padding:8px;margin-top:6px}
+.tdbt tr{cursor:pointer}.tdbt tr:hover td{background:#eef5fc}.tdbt tr.sel td{background:#fff8d6}.bdg{display:inline-block;border-radius:10px;padding:0 8px;font-size:11px;color:#fff;background:#888}.bdg.ed{background:#d68910}.bdg.ap{background:#2e8b57}
+.tdbg{display:grid;grid-template-columns:minmax(320px,1.2fr) minmax(300px,1fr);gap:12px}@media(max-width:900px){.tdbg{grid-template-columns:1fr}}
+.pvt{background:#fff;border:2px solid #457b9d;border-radius:8px;padding:10px;position:sticky;top:8px}.pvt .tt{font-size:17px;font-weight:bold;margin:4px 0;word-break:break-word}.pvt pre{max-height:260px;margin:4px 0;background:#f8fbff}
+.dfo{background:#fdecea;white-space:pre-wrap}.dfn{background:#eafaf1;white-space:pre-wrap}.tdb-thumb{max-width:100%;max-height:170px;border:1px solid #ccc;border-radius:6px;display:block;margin-top:4px;background:#eee}
+.fpfile{padding:4px 8px;cursor:pointer;font-size:13px;border-bottom:1px solid #eee}.fpfile:hover{background:#e6f0fa}
+</style></head><body>
+<header><b>RERUN ควบคุมไลฟ์</b><span id="hdr"></span>
+<nav><button data-t="live" class="on">คืนนี้</button><button data-t="plan">แผนล่วงหน้า</button><button data-t="sch">ตารางไลฟ์</button><button data-t="flow">แอ็กชัน</button><button data-t="scn">ฉาก OBS</button><button data-t="loc">ที่เก็บวิดีโอ</button><button data-t="tdb">ฐานข้อมูลเทป</button><button data-t="tpl">แม่แบบข้อความ</button><button data-t="set">ตั้งค่า</button></nav></header>
+<main>
+<section id="live" class="on">
+ <div class="card"><h3>คืนปัจจุบัน</h3><div id="nightinfo">กำลังโหลด…</div></div>
+ <div class="card"><h3>สถานะสด</h3><div id="livebox"></div></div>
+ <div class="card rsp" id="rspcard"><h3>สถานะช่องสด Restream <span class="small" id="rsp_acc"></span></h3>
+  <div class="small" id="rsp_src">กำลังโหลด…</div>
+  <div class="kpi" id="rsp_ingest"></div>
+  <table id="rsp_tbl"></table>
+  <div class="small">อ่านอย่างเดียว · รีเฟรชอัตโนมัติทุก 5 วินาทีขณะเปิดหน้านี้ · ข้อมูลมาจาก Restream API (REST + สตรีมมิ่งอัปเดต) · "-" = Restream ไม่ได้ส่งค่านี้มา</div></div>
+ <div class="card"><h3>ลำดับขั้นตอน (checkpoint)</h3><table id="tl"></table></div>
+ <div class="card"><h3>ข้อความแชร์</h3><pre id="share">ยังไม่มี</pre><button class="b p" onclick="copyShare()">คัดลอกข้อความแชร์</button> <span id="copied"></span></div>
+ <div class="card" id="lockcard"><h3>ล็อก OBS (ผู้ควบคุมได้ทีละคน)</h3>
+  <div id="lockbox">-</div>
+  <div class="small">ระหว่างที่ใครถือล็อก (โปรแกรมนี้ตอนไลฟ์จริง หรือสคริปต์ระบบเดิม) คำสั่งที่เขียน OBS จากที่อื่นจะถูกปฏิเสธ · การอ่านสถานะ/ภาพหน้าจอยังใช้ได้</div>
+  <button class="b d" onclick="lockRelease()">ปลดล็อกค้าง (admin)</button>
+ </div>
+ <div class="card"><h3>การเชื่อมต่อ OBS (เครื่องนี้หรือเครื่องอื่นใน LAN)</h3>
+  <div id="obsprof">-</div>
+  ชื่อ <input id="op_name" placeholder="เช่น OBS-PC" style="width:9em"> IP <input id="op_host" placeholder="192.0.2.20" style="width:9em">
+  พอร์ต <input id="op_port" value="4455" style="width:5em"> รหัสผ่าน <input id="op_pw" type="password" placeholder="(เว้นว่าง = ใช้ของเดิม)" style="width:10em">
+  ไฟล์วิดีโออยู่บนเครื่อง <select id="op_kind" style="width:auto"><option value="">เครื่องนี้</option><option>mac</option><option>windows</option></select><br>
+  <button class="b" onclick="saveProf()">บันทึกโปรไฟล์</button>
+  <button class="b" onclick="post('/obs/test',{name:$('op_name').value||null}).then(loadProf)">ทดสอบการเชื่อมต่อ</button>
+  <button class="b p" onclick="if(confirm('ใช้ OBS โปรไฟล์ '+$('op_name').value+' ?'))post('/obs/profiles/active',{name:$('op_name').value}).then(loadProf)">ใช้โปรไฟล์นี้</button>
+ </div>
+ <div class="card"><h3>สั่งงานเอง (manual)</h3>
+  <label><input type="checkbox" id="real" style="width:auto"> ทำจริง (ไม่ใช่ทดลอง) — ใช้ได้เมื่อปิดโหมดทดลองทั้งระบบแล้วเท่านั้น</label><br>
+  <button class="b" onclick="act('preflight')">เช็กก่อนไลฟ์</button>
+  <button class="b" onclick="act('obs_setup')">ตั้งค่า OBS</button>
+  <button class="b" onclick="act('channels_on')">เปิด 3 ช่อง</button>
+  <button class="b" onclick="act('collect_links')">เก็บลิงก์</button>
+  <button class="b d" onclick="act('channels_off')">ปิด 3 ช่อง</button>
+  <button class="b d" onclick="if(confirm('ปิด 3 ช่องแล้วหยุดสตรีม?'))act('stop')">ปิดช่อง+หยุดสตรีม</button>
+  <button class="b" onclick="act('screenshot')">ภาพหน้าจอ OBS</button>
+  <button class="b" onclick="act('notify_test')">ทดสอบส่งถึง RERUN Bot</button>
+  <button class="b" onclick="if(confirm('รีเฟรชโทเคน Restream ตอนนี้? (สำเนาอื่นจะใช้ไม่ได้ ต้องซิงก์ไปกล่อง)'))act('token_refresh')">รีเฟรชโทเคน</button>
+  <button class="b p" onclick="armTonight()">ตั้งเวลาไลฟ์คืนนี้ (Arm tonight)</button>
+  <button class="b p" onclick="if(confirm('เริ่มไลฟ์คืนที่โหลดอยู่ในอีก 90 วินาที?'+($('real').checked?' (ทำจริง)':' (ทดลอง)')))act('start_now')">เริ่มไลฟ์ตอนนี้ (Start now)</button>
+  <button class="b" onclick="post('/arm',{})">ติดตั้งเวลา (Arm คืนที่โหลดอยู่)</button>
+  <button class="b d" onclick="post('/disarm',{})">ยกเลิกเวลา (Disarm)</button>
+  <pre id="actout"></pre></div>
+ <div class="card"><h3>บันทึกเหตุการณ์</h3><pre id="events"></pre></div>
+</section>
+<section id="plan">
+ <div class="card"><h3>คืนที่วางแผนไว้</h3><table id="plantbl"></table>
+  <button class="b" onclick="dl('/plan.csv','plan.csv')">ส่งออก CSV</button>
+  <label>นำเข้า CSV <input type="file" id="planfile" accept=".csv" onchange="upCsv('/plan.csv',this)"></label></div>
+ <div class="card"><h3>เพิ่ม/แก้ไขคืน</h3><p class="small">ช่องที่เป็นรายการเลือก ▾ เลือกได้เลย ไม่ต้องพิมพ์ (กันพิมพ์ผิด) · ตัวแปรในข้อความให้กดปุ่ม “แทรกตัวแปร” แล้วเลือก · ระบบจะเตือนเป็นภาษาไทยถ้ามีตัวแปรที่ไม่รู้จัก</p><div class="grid">
+  <div><label>วันที่ไลฟ์ (เลือกจากปฏิทิน)</label><input id="f_date" type="date" onchange="planChk()"></div>
+  <div><label>เวลาเริ่ม ▾</label><select id="f_start" onchange="if(timeChg(this))planChk()"></select><div class="small" id="f_starthint"></div></div>
+  <div><label>แม่แบบไลฟ์ ▾</label><select id="f_template" class="tplsel" onchange="refreshIns();planChk()"><option value="">rerun (ค่าเริ่มต้น)</option></select></div>
+  <div><label>รหัสไลฟ์ (ว่าง = คำนวณจากวันที่)</label><input id="f_code" oninput="planChk()"><div class="small" id="f_codehint"></div></div>
+  <div><label>รหัสเทป ▾ (วันบันทึก ปปดดวว)</label><input id="f_tape_q" placeholder="🔎 พิมพ์ค้นหา รหัส/หัวข้อ แล้วเลือกด้านล่าง" oninput="tapeFilter('f_tape_code','f_tape_q')" style="margin-bottom:3px"><select id="f_tape_code" onchange="planTape(this)"></select></div>
+  <div><label>เปิดใช้ (arm อัตโนมัติ)</label><select id="f_enabled"><option value="0">ไม่</option><option value="1">ใช่</option></select></div>
+  <div><label>โหมดทดลอง</label><select id="f_dry_run"><option value="1">ทดลอง</option><option value="0">จริง</option></select></div></div>
+  <div class="fld"><label>ชื่อเรื่อง (ว่าง=ใช้แม่แบบ)</label> <button class="b tb" onclick="tpOpen('title')">📝 แม่แบบ</button> <select class="insv tb" data-ctx="plan" data-for="f_title" data-field="title"></select><input id="f_title" oninput="planChk()"><div class="warn" id="w_title"></div></div>
+  <div class="fld"><label>คำอธิบาย (ว่าง=ใช้แม่แบบ)</label> <button class="b tb" onclick="tpOpen('description')">📝 แม่แบบ</button> <select class="insv tb" data-ctx="plan" data-for="f_description" data-field="description"></select><textarea id="f_description" rows="4" oninput="planChk()"></textarea><div class="warn" id="w_description"></div></div>
+  <div class="fld"><label>ข้อความแชร์ (ว่าง=ใช้แม่แบบ; ลิงก์ 3 ช่องเติมตอนไลฟ์)</label> <button class="b tb" onclick="tpOpen('share')">📝 แม่แบบ</button> <select class="insv tb" data-ctx="plan" data-for="f_share_text" data-field="share"></select><textarea id="f_share_text" rows="3" oninput="planChk()"></textarea><div class="warn" id="w_share"></div></div>
+  <div class="fld"><label>ข้อความวิ่ง OBS (ว่าง=ใช้แม่แบบ; ขึ้นต้น "เทปบันทึก" ไม่มี RERUN)</label> <button class="b tb" onclick="tpOpen('scroll_text')">📝 แม่แบบ</button> <select class="insv tb" data-ctx="plan" data-for="f_scroll_text" data-field="scroll_text"></select><textarea id="f_scroll_text" rows="2" oninput="planChk()"></textarea><div class="warn" id="w_scroll_text"></div></div>
+  <div class="fld"><label>ข้อความบนปก (ไม่บังคับ; ใช้ในฉาก/แม่แบบไลฟ์เป็น {cover_text})</label> <button class="b tb" onclick="tpOpen('cover_text')">📝 แม่แบบ</button> <select class="insv tb" data-ctx="plan" data-for="f_cover_text" data-field="cover_text"></select><input id="f_cover_text" oninput="planChk()"><div class="warn" id="w_cover_text"></div></div>
+  <div id="tp" class="tp" style="display:none">
+   <div class="tph"><b>แม่แบบข้อความ: <span id="tp_fth"></span></b> <button class="b" style="float:right" onclick="tpClose()">✕ ปิด</button></div>
+   <div class="grid" style="grid-template-columns:2fr 1fr 1fr">
+    <div><label>เลือกแม่แบบ</label><select id="tp_sel" onchange="tpPick(this.value)"></select></div>
+    <div><label>ชื่อแม่แบบ</label><input id="tp_name"></div>
+    <div><label>กฎข้อความ</label><select id="tp_scope" onchange="tpRender()"><option value="rerun">RERUN (บังคับกฎ)</option><option value="any">ไลฟ์อื่น (เตือนอย่างเดียว)</option></select></div></div>
+   <label>ข้อความแม่แบบ (คลิกชื่อตัวแปรด้านล่างเพื่อแทรก)</label><textarea id="tp_text" rows="3" oninput="tpRender()"></textarea>
+   <div id="tp_chips" class="small"></div>
+   <button class="b" onclick="tpSave(false)">บันทึกทับแม่แบบนี้</button> <button class="b" onclick="tpSave(true)">บันทึกเป็นแม่แบบใหม่</button> <button class="b d" onclick="tpDel()">ลบแม่แบบ</button> <button class="b" onclick="tpDup()">ทำสำเนา</button> <button class="b" onclick="tpRen()">เปลี่ยนชื่อ</button> <span id="tp_saved" class="small"></span>
+   <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">
+    <div class="tpbox"><b>① ดึงจากฐานข้อมูล</b> <span class="small">(stream_list + ที่เพิ่มในแอป)</span>
+     <input id="tp_q" placeholder="ค้นหา: รหัสเทป 6903…, วันที่ (มีนาคม), หัวข้อ, ประเภท" oninput="tpSearch()">
+     <div id="tp_res" class="tpres"></div>
+     <div>เทปที่เลือก: <b id="tp_tape">-</b> <button class="b" onclick="tpSetTape('')">ล้าง</button></div>
+     <label>วิดีโอ (ใช้หาความยาว)</label><select id="tp_video" onchange="tpRender()"><option value="">(อัตโนมัติจากฐานข้อมูล)</option></select>
+     <input id="tp_vq" placeholder="ค้นหาไฟล์วิดีโอตามชื่อ…" onchange="tpVideos()">
+     <details id="tp_add"><summary><b>＋ เทป/วิดีโอไม่มีในฐานข้อมูล? บันทึกลงฐานข้อมูล</b></summary>
+      <div class="small">กรอกค่าตัวแปรเองทางขวา แล้วกดปุ่มนี้ ระบบจะเพิ่มเป็นรายการใหม่ใน tapes_local.json ของแอป (ไม่แก้ไฟล์ stream_list.xlsx) และค้นหาเจอทันที รหัสซ้ำจะไม่ถูกบันทึก</div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+       <div><label>รหัสเทป (ปปดดวว)</label><input id="db_code"></div><div><label>หัวข้อ</label><input id="db_topic"></div>
+       <div><label>วันที่ (ไทย)</label><input id="db_date_th"></div><div><label>ประเภท</label><input id="db_type"></div>
+       <div><label>ความยาว (1H23M)</label><input id="db_duration"></div><div><label>ไฟล์วิดีโอ</label><input id="db_video"></div></div>
+      <label>คำอธิบาย (ขึ้นต้น "เทปบันทึก…", ไม่ต้องใส่ RERUN)</label><textarea id="db_description" rows="2"></textarea>
+      <button class="b" onclick="tpFillDb()">เติมจากค่าที่กรอก</button> <button class="b p" onclick="tpAddDb()">บันทึกลงฐานข้อมูล</button> <span id="db_out" class="small"></span></details>
+    </div>
+    <div class="tpbox"><b>② ค่าตัวแปร</b> <span class="small">(ว่าง = ใช้ค่าจากฐานข้อมูล; พิมพ์เอง = ใช้ค่าที่พิมพ์)</span><table id="tp_vars"></table></div></div>
+   <b>③ ตัวอย่างข้อความ</b> <span id="tp_badge"></span><pre id="tp_prev" class="tpprev"></pre><div id="tp_warn" class="warn"></div>
+   <label style="display:inline"><input type="checkbox" id="tp_fillplan" checked style="width:auto"> ใส่รหัสเทปและไฟล์วิดีโอในแผนด้วย (ถ้ายังว่าง)</label><br>
+   <button class="b p" onclick="tpApply()">✓ ใช้ข้อความนี้ (แก้ต่อได้)</button>
+  </div>
+  <div class="grid"><div><label>ไฟล์ปก ▾ (ว่าง=ค้นหาอัตโนมัติ)</label><select id="f_cover_sel" onchange="$('f_cover').value=this.value"></select><input id="f_cover" placeholder="หรือพิมพ์พาธเอง" style="margin-top:3px"></div><div><label>ไฟล์วิดีโอ ▾ (ว่าง=ค้นหาอัตโนมัติ)</label><select id="f_video_sel" onchange="$('f_video').value=this.value"></select><input id="f_video" placeholder="หรือพิมพ์พาธเอง" style="margin-top:3px"></div><div><label>หมายเหตุ</label><input id="f_note"></div></div>
+  <div id="w_plan" class="warn"></div>
+  <button class="b p" onclick="savePlan()">บันทึก</button> <button class="b" onclick="preview(document.getElementById('f_code').value)">ดูตัวอย่างข้อความ</button>
+  <pre id="prev"></pre></div>
+</section>
+<section id="sch">
+ <div class="card"><h3>ปฏิทิน 14 วันข้างหน้า (จาก plan.csv + ตารางไลฟ์)</h3><div id="cal" class="cal"></div><p class="small">สีน้ำเงินเข้ม = RERUN, สีส้ม = โหมดทดลอง · ไลฟ์ที่ "เปิดใช้" จะถูก arm อัตโนมัติเมื่อถึงคิว</p></div>
+ <div class="card"><h3>ตารางไลฟ์ (ครั้งเดียว / ทุกวัน / เลือกวันในสัปดาห์)</h3><table id="schtbl"></table></div>
+ <div class="card"><h3>เพิ่ม/แก้ไขตาราง</h3><p class="small">เลือกจากรายการ ▾ ได้ทุกช่อง · วันที่เลือกจากปฏิทิน · เวลาเลือกจากรายการหรือกดเวลาเอง · ตัวแปรกดปุ่ม “แทรกตัวแปร” (ไม่ต้องพิมพ์ปีกกาเอง)</p><div class="grid">
+  <div><label>แก้ไขตารางที่มีอยู่ ▾</label><select id="s_pick" onchange="schPick(this.value)"></select></div>
+  <div><label>รหัสตาราง (A-Z 0-9 _ ไม่เกิน 16 ตัว)</label><input id="s_id" placeholder="MORNING" oninput="schChk()"><div class="warn" id="w_sid"></div></div>
+  <div><label>ชื่อ</label><input id="s_name" placeholder="ไลฟ์เช้า"></div>
+  <div><label>แม่แบบไลฟ์ ▾</label><select id="s_template" class="tplsel" onchange="schTpl()"></select><div class="small" id="s_tplhint"></div></div>
+  <div><label>เวลาเริ่ม ▾</label><select id="s_start" onchange="timeChg(this)"></select></div>
+  <div><label>ทำซ้ำ ▾</label><select id="s_rep" onchange="schRep()"><option value="">ครั้งเดียว</option><option value="daily">ทุกวัน</option><option value="weekly">เลือกวันในสัปดาห์</option></select></div>
+  <div id="s_datebox"><label>วันที่ (เลือกจากปฏิทิน)</label><input id="s_date" type="date"></div>
+  <div><label>ตั้งแต่ / ถึง (ว่างได้)</label><input id="s_from" type="date" style="width:48%"> <input id="s_until" type="date" style="width:48%"></div>
+  <div><label>เปิดใช้ / โหมด ▾</label><select id="s_enabled" style="width:48%"><option value="1">เปิดใช้</option><option value="0">ปิด</option></select> <select id="s_dry" style="width:48%"><option value="1">ทดลอง</option><option value="0">จริง</option></select></div></div>
+  <div id="s_days" style="display:none;margin:6px 0">วัน: </div>
+  <h4 style="margin:10px 0 4px">ค่าสำหรับแต่ละครั้ง</h4>
+  <div class="grid">
+   <div><label>รหัสเทป ▾ <span id="sv_tapereq" class="small"></span></label><input id="sv_tape_q" placeholder="🔎 พิมพ์ค้นหา" oninput="tapeFilter('sv_tape_code','sv_tape_q')" style="margin-bottom:3px"><select id="sv_tape_code" onchange="schTape(this)"></select></div>
+   <div><label>ไฟล์ปก ▾</label><select id="sv_cover_sel" onchange="$('sv_cover').value=this.value"></select><input id="sv_cover" placeholder="หรือพิมพ์พาธเอง" style="margin-top:3px"></div>
+   <div><label>ไฟล์วิดีโอ ▾</label><select id="sv_video_sel" onchange="$('sv_video').value=this.value"></select><input id="sv_video" placeholder="หรือพิมพ์พาธเอง" style="margin-top:3px"></div>
+   <div><label>จำกัดเวลาเล่นวิดีโอ (วินาที, ว่าง/0 = ไม่จำกัด)</label><input id="sv_play_limit_s" type="number" min="0"></div>
+   <div><label>คืนค่า OBS หลังจบ ▾</label><select id="sv_restore_obs"><option value="">(ตามแม่แบบ)</option><option value="1">ใช่</option><option value="0">ไม่</option></select></div></div>
+  <div id="sv_texts"></div>
+  <div id="sv_extra_box"><b>ค่าเพิ่มเติมที่แม่แบบใช้</b> <span class="small">(ตัวแปรในขั้นตอนของแม่แบบนี้ที่ไม่ใช่ค่ามาตรฐาน — เลือกชื่อจากรายการ)</span><table id="sv_extra"></table><button class="b" onclick="svXAdd()">＋ เพิ่มค่า</button></div>
+  <details style="margin-top:6px"><summary>ขั้นสูง: ดู/นำเข้าค่าเป็น JSON</summary><textarea id="s_values" rows="5"></textarea><button class="b" onclick="svFromJson()">นำ JSON นี้เข้าฟอร์ม</button> <button class="b" onclick="svToJson()">สร้าง JSON จากฟอร์ม</button></details>
+  <div id="w_sch" class="warn"></div>
+  <button class="b p" onclick="saveSch()">บันทึกตาราง</button> <button class="b" onclick="schPick('')">ล้างฟอร์ม (สร้างใหม่)</button> <pre id="schout"></pre></div>
+</section>
+<section id="flow">
+ <div id="fl_queue"><div class="card"><h3>คิวแอ็กชัน <span class="small" id="fq_sub"></span></h3>
+  <p class="small">รายการสิ่งที่ระบบจะทำเองในไลฟ์ เรียงตามเวลา — <b>T</b> = เวลาเริ่มไลฟ์ (T−10:00 = ก่อนเริ่ม 10 นาที, T+0:30 = หลังเริ่ม 30 วินาที) · อยากแก้ลำดับ/ค่าของแอ็กชัน กดปุ่ม “ตั้งค่าแอ็กชัน”</p>
+  <div>แม่แบบ ▾ <select id="fq_sel" style="width:auto;max-width:60%" onchange="loadQueue(this.value)"></select>
+   <button class="b p" onclick="flowMode('edit')">⚙ ตั้งค่าแอ็กชัน</button> <button class="b" onclick="loadQueue($('fq_sel').value)">รีเฟรช</button></div>
+  <div class="small" id="fq_note" style="margin:6px 0"></div>
+  <table class="fq" id="fq_tbl"></table></div></div>
+ <div id="fl_edit" style="display:none">
+ <div class="card"><button class="b p" onclick="flowMode('queue')">← กลับไปคิวแอ็กชัน</button> <span class="small">หน้านี้คือการตั้งค่าแอ็กชันทั้งหมด (เพิ่ม/แก้/ลบ/เรียงลำดับ)</span></div>
+ <div class="card"><h3>แอ็กชันของไลฟ์ (ขั้นตอนอัตโนมัติ)</h3>
+  <p class="small">แม่แบบไลฟ์ = ลำดับ “แอ็กชัน” ที่ระบบทำให้เองตามเวลา เช่น ตั้งชื่อ → เริ่มสตรีม → เปิดช่อง → เล่นวิดีโอ → ปิดช่อง → หยุดสตรีม · เพิ่ม/แก้แอ็กชันได้ด้านล่าง โดยเลือกชนิดและค่าจากรายการ ระบบตรวจความถูกต้องให้ก่อนบันทึก</p>
+  แม่แบบ ▾ <select id="fl_sel" class="tplsel" style="width:auto" onchange="loadFlow(this.value)"></select>
+  <button class="b" onclick="dupFlow()">ทำสำเนา (เพื่อแก้ไข)</button> <button class="b" onclick="newFlow()">＋ แม่แบบใหม่ (ว่าง)</button> <button class="b d" onclick="delFlow()">ลบแม่แบบ</button>
+  <div class="small" id="fl_note">แม่แบบ <b>rerun</b> ทำงานด้วยเครื่องยนต์เดิมที่ผ่านการทดสอบแล้ว (ดูได้อย่างเดียว ลบ/ทับไม่ได้) — กด “ทำสำเนา” เพื่อได้ฉบับที่แก้ได้</div>
+  <div class="grid" style="margin-top:6px"><div><label>ชื่อแสดง</label><input id="fl_title"></div><div><label>เครื่องยนต์</label><input id="fl_engine" disabled></div></div></div>
+ <div class="card"><h3>แอ็กชันตามลำดับ</h3>
+  <p class="small">เวลา: <b>T</b> = วินาทีเทียบเวลาเริ่ม (−600 = ก่อน 10 นาที) · <b>หลัง</b> = ต่อจากแอ็กชันอื่น + วินาที · <b>จบ</b> = เทียบเวลาวิดีโอจบ (กำหนดโดยแอ็กชัน “สลับฉาก” ที่มีแหล่งวิดีโอ)</p>
+  <div id="fl_steps"></div>
+  <div style="margin-top:8px">เพิ่มแอ็กชันใหม่ ▾ <select id="fl_add" style="width:auto;max-width:60%"></select> <button class="b" onclick="addStep()">＋ เพิ่ม</button></div>
+  <div class="small" id="fl_adddesc"></div>
+  <button class="b" onclick="valFlow()">ตรวจความถูกต้อง</button> <button class="b p" onclick="saveFlow()">บันทึกแม่แบบ</button> <button class="b" onclick="saveFlowAs()">บันทึกเป็นแม่แบบใหม่…</button>
+  <pre id="flout"></pre></div>
+ <div class="card"><h3>คู่มือแอ็กชันทั้งหมด</h3><div id="fl_guide"></div></div>
+ <div class="card"><button class="b p" onclick="flowMode('queue')">← กลับไปคิวแอ็กชัน</button></div>
+ </div>
+</section>
+<section id="scn">
+ <div class="card"><h3>ฉาก OBS</h3><div id="scnlist"></div>
+  <button class="b" onclick="newScene()">+ ฉากใหม่</button>
+  <button class="b" onclick="fetch('/obs/test',{method:'POST',headers:H,body:'{}'}).then(r=>r.json()).then(j=>out('scnout',j))">ทดสอบการเชื่อมต่อ OBS</button> <span class="small" id="scnprof"></span></div>
+ <div class="card"><h3>แก้ไขฉาก</h3><div class="grid"><div><label>ชื่อฉาก</label><input id="sc_name"></div><div><label>หมายเหตุ</label><input id="sc_note"></div></div>
+  <table id="sctbl"></table>
+  <button class="b" onclick="addSrc()">+ เพิ่มแหล่ง (source)</button>
+  <button class="b p" onclick="saveScene()">บันทึกฉาก</button> <button class="b" onclick="dupScene()">ทำสำเนา</button> <button class="b d" onclick="delScene()">ลบฉาก</button>
+  <br><button class="b" onclick="applyScene(false)">ทดลองส่งไป OBS (แสดงคำสั่งอย่างเดียว)</button>
+  <button class="b d" onclick="applyScene(true)">ส่งไป OBS จริง</button> <span class="small">ส่งจริงได้เมื่อปิดโหมดทดลองทั้งระบบ และไม่ได้กำลังไลฟ์ · ไม่มีการลบฉาก/แหล่งใดๆ</span>
+  <pre id="scnout"></pre></div>
+</section>
+<section id="loc"><div class="card"><h3>ที่เก็บวิดีโอต้นฉบับ (เรียงตามลำดับความสำคัญ)</h3>
+ <p class="small">กดปุ่ม <b>เลือก…</b> ท้ายแถวเพื่อเลือกโฟลเดอร์ด้วยการคลิก (ไม่ต้องพิมพ์พาธ) · ที่เก็บบนเครื่องอื่น (NAS/เซิร์ฟเวอร์) ใช้ปุ่ม “ตั้งค่าที่เก็บผ่าน SSH”</p>
+ <table id="loctbl"></table>
+ <button class="b" onclick="addLoc()">เพิ่มแถว</button><button class="b p" onclick="saveLoc()">บันทึก</button>
+ <button class="b" onclick="dl('/locations.csv','video_locations.csv')">ส่งออก CSV</button>
+ <label>นำเข้า CSV <input type="file" accept=".csv" onchange="upCsv('/locations.csv',this)"></label>
+ <button class="b p" onclick="sshToggle()">🔐 ตั้งค่าที่เก็บผ่าน SSH</button>
+ <div id="fp" class="tp" style="display:none">
+  <div class="tph"><b id="fp_title">เลือกโฟลเดอร์</b> <button class="b tb" onclick="fpClose()">✕ ปิด</button></div>
+  <div id="fp_roots"></div><div class="rsurl" id="fp_path" style="margin:4px 0"></div>
+  <div><button class="b tb" onclick="fpUp()">⬆ ขึ้นหนึ่งชั้น</button> <button class="b p tb" id="fp_okbtn" onclick="fpOk()">✓ เลือกโฟลเดอร์นี้</button></div>
+  <div class="tpres fpd" id="fp_dirs" style="max-height:260px;background:#fff;border:1px solid #dde5ee;margin-top:4px"></div>
+  <div class="fpf" id="fp_files"></div><div class="warn" id="fp_err"></div></div>
+ <div class="grid" style="margin-top:10px"><div><label>ค้นหาเทป (yymmdd)</label><input id="findtape"></div><div><br><button class="b" onclick="findTape()">ค้นหา</button></div></div>
+ <div id="findres"></div><pre id="findout"></pre></div>
+
+ <div class="card" id="obscard"><h3>OBS อยู่คนละเครื่องกับโปรแกรมนี้ · การคัดลอกไฟล์</h3>
+  <p class="small">ถ้า OBS รันบนเครื่องอื่น (เช่น PC Windows) OBS ต้อง “เห็น” ไฟล์วิดีโอ/ปกด้วยพาธของเครื่องนั้น · ใส่ <b>obs_path (พาธฝั่ง OBS)</b> ในตารางที่เก็บวิดีโอด้านบน (เช่น <code>/Volumes/VDO</code> → <code>D:\VDO</code> หรือ <code>\\\\nas\share\VDO</code>) · ถ้าไม่มีทางแมปได้ ให้คัดลอกไฟล์ไปโฟลเดอร์ฝั่ง OBS (ตั้งด้านล่าง) · ระบบ<b>ไม่เขียนทับ ไม่ลบต้นฉบับ</b> และแจ้งทุกครั้งที่คัดลอก</p>
+  <div id="om_state" class="small"></div><table id="om_rules"></table>
+  <div class="grid"><div><label>รหัสเทป (yymmdd)</label><input id="om_tape" inputmode="numeric" maxlength="6" placeholder="เช่น 690320"></div>
+   <div><br><button class="b p" onclick="omReach()">ตรวจว่า OBS เปิดไฟล์ได้ (จากฝั่ง OBS)</button> <button class="b" onclick="omCopy()">คัดลอกไปโฟลเดอร์ฝั่ง OBS</button></div></div>
+  <div class="small">การตรวจใช้ “อินพุตทดสอบที่ซ่อนอยู่ในฉากทดสอบ” แล้วลบทิ้ง — ไม่แตะฉากไลฟ์ · ไม่ตรวจขณะกำลังไลฟ์</div>
+  <div id="om_res" class="small"></div><div id="om_prog" class="small"></div>
+  <details class="card"><summary><b>โฟลเดอร์ปลายทางของการคัดลอก (ตั้งค่าได้)</b></summary>
+   <div class="grid"><div><label>โฟลเดอร์แคช SSH (ว่าง = ค่าเริ่มต้น)</label><input id="om_cd" placeholder=""><div class="small" id="om_cd_def"></div></div>
+    <div><label>ขนาดแคชสูงสุด (GB)</label><input id="om_cmax" inputmode="numeric"></div>
+    <div><label>แคช SSH ที่ OBS เห็นเป็นพาธ (ถ้าแชร์ไว้)</label><input id="om_cobs" placeholder="เช่น F:\cache"></div></div>
+   <div class="grid"><div><label>โฟลเดอร์ฝั่ง OBS — พาธบนเครื่องนี้ (เช่น แชร์ที่เมานต์ไว้)</label><input id="om_dapp" placeholder="เช่น /Volumes/OBS_INBOX"></div>
+    <div><label>โฟลเดอร์เดียวกันตามที่ OBS เห็น</label><input id="om_dobs" placeholder="เช่น D:\OBS_INBOX"></div>
+    <div><label>โฟลเดอร์ย่อยวิดีโอ</label><input id="om_dv" placeholder="video"></div><div><label>โฟลเดอร์ย่อยปก</label><input id="om_dc" placeholder="cover"></div></div>
+   <div class="small" id="om_def"></div><button class="b p" onclick="omSave()">บันทึกการตั้งค่า</button> <span id="om_msg" class="small"></span></details></div>
+ <div class="card" id="cpcard"><h3>ไฟล์ที่คัดลอก (แคช SSH / โฟลเดอร์ฝั่ง OBS)</h3>
+  <p class="small">ทุกครั้งที่โปรแกรมคัดลอกไฟล์เอง จะบันทึกที่นี่ และแจ้ง Telegram (ถ้าตั้งไว้): ไฟล์อะไร จากที่ไหน ไปโฟลเดอร์ไหน ชื่อไฟล์ที่สร้าง ขนาด พื้นที่ว่างที่เหลือ</p>
+  <table id="cp_tbl"></table><button class="b" onclick="cpList()">รีเฟรช</button></div>
+ <div id="toast" style="position:fixed;right:12px;bottom:12px;max-width:420px;z-index:99"></div>
+ <div class="card ssh" id="sshcard" style="display:none"><h3>ที่เก็บผ่าน SSH (เซิร์ฟเวอร์/NAS ที่เข้า SSH ได้)</h3>
+  <p class="small">ระบบใช้ ssh/sftp ของเครื่อง · ใส่รหัสผ่าน <b>ครั้งเดียว</b> เพื่อติดตั้งกุญแจ SSH ที่สร้างให้ แล้วรหัสผ่านจะไม่ถูกเก็บ · ไฟล์บนเครื่องอื่น OBS เล่นตรงๆ ไม่ได้ ต้อง <b>ดึงไฟล์มาไว้ในเครื่อง</b> (แคช) หรือเมานต์ด้วย SMB/sshfs แล้วเลือกเป็นโฟลเดอร์ปกติ</p>
+  <table id="ssh_tbl"></table><div id="ssh_msg" class="warn"></div>
+  <details class="card" open><summary><b>＋ เพิ่มที่เก็บ SSH</b></summary>
+   <div class="grid"><div><label>ชื่อเรียก</label><input id="ss_label" placeholder="เช่น NAS ห้องเทป"></div>
+    <div><label>โฮสต์/IP</label><input id="ss_host" placeholder="192.0.2.20"></div>
+    <div><label>พอร์ต</label><input id="ss_port" value="22" inputmode="numeric"></div>
+    <div><label>ชื่อผู้ใช้</label><input id="ss_user" autocomplete="off"></div></div>
+   <div class="pwbox" id="ss_step1"><b>ขั้น 1</b> ตรวจกุญแจเครื่องปลายทาง <button class="b" onclick="sshScan()">ตรวจกุญแจเครื่องปลายทาง</button><div id="ss_fp" class="small"></div></div>
+   <div class="pwbox" id="ss_step2" style="display:none"><b>ขั้น 2</b> ยืนยันและเชื่อมต่อ
+    <div class="grid"><div><label>วิธีเก็บการเข้าถึง</label><select id="ss_mode"><option value="key">ติดตั้งกุญแจ SSH (แนะนำ — ไม่เก็บรหัสผ่าน)</option><option value="keychain">เก็บรหัสผ่านใน Keychain ของ macOS (สำรอง)</option></select></div>
+     <div><label>รหัสผ่านของเครื่องปลายทาง (ใช้ครั้งเดียว)</label><input id="ss_pw" type="password" autocomplete="new-password"></div></div>
+    <label class="chk"><input type="checkbox" id="ss_ok"> ฉันตรวจแล้วว่าลายนิ้วมือด้านบนตรงกับเครื่องปลายทาง</label>
+    <button class="b p" onclick="sshAdd()">เชื่อมต่อและบันทึก</button> <div class="small" id="ss_pwnote"></div></div>
+  </details>
+  <h3 style="margin-top:12px">ไฟล์ที่กำลังดึง / แคชในเครื่อง</h3><div id="ssh_jobs" class="small"></div><div id="ssh_cache" class="small"></div></div></section>
+<section id="tdb">
+ <div class="card"><h3>ฐานข้อมูลเทป (หัวข้อ · คำอธิบาย · ปก · วิดีโอ · วันที่)</h3>
+  <p class="small">ค้นหา/เปิดเทปเพื่อแก้ไข หรือเพิ่มเทปใหม่ · ไฟล์ <b>stream_list</b> ของเดิมไม่ถูกแก้: การแก้ไขเก็บเป็น “ส่วนที่แก้ไข” ในฐานข้อมูลของแอป (ย้อนกลับได้) · ทุกครั้งที่บันทึก ระบบสำรองไฟล์ฐานข้อมูลพร้อมวันเวลาให้ก่อน · ไม่มีการลบ/แก้ไฟล์วิดีโอหรือปกจริง</p>
+  <div class="grid"><div><label>ค้นหา (รหัส / หัวข้อ / วันที่ / คำอธิบาย)</label><input id="tdb_q" placeholder="เช่น 691010 หรือ สมาธิ" oninput="tdbSearchSoon()"></div>
+   <div><label>แสดง</label><select id="tdb_src" onchange="tdbPage(0)"><option value="all">ทั้งหมด</option><option value="edited">ที่แก้ไขในแอป</option><option value="app">ที่เพิ่มในแอป</option><option value="nodesc">ยังไม่มีคำอธิบาย</option></select></div>
+   <div><label>ปี (พ.ศ. 2 หลัก)</label><select id="tdb_year" onchange="tdbPage(0)"><option value="">ทุกปี</option></select></div>
+   <div><br><button class="b p" onclick="tdbNew()">＋ เพิ่มเทปใหม่</button></div></div>
+  <div class="small" id="tdb_cnt" style="margin:6px 0"></div>
+  <table class="tdbt" id="tdb_tbl"></table>
+  <div><button class="b tb" onclick="tdbPage(-1)">← ก่อนหน้า</button> <button class="b tb" onclick="tdbPage(1)">ถัดไป →</button> <span class="small" id="tdb_pg"></span></div></div>
+ <div class="card" id="tdb_ed" style="display:none"><h3 id="tdb_h">แก้ไขเทป</h3>
+  <div class="tdbg"><div>
+   <div class="grid"><div><label>วันที่บันทึก (เลือกจากปฏิทิน)</label><input type="date" id="tdb_date" onchange="tdbDateChg()"></div>
+    <div><label>รหัสเทป (ปปดดวว พ.ศ.) <span class="small" id="tdb_codenote"></span></label><input id="tdb_code" inputmode="numeric" maxlength="6" oninput="tdbCodeChg()"></div></div>
+   <div class="small" id="tdb_datetxt" style="margin:3px 0"></div><div id="tdb_datewarn" class="warn"></div>
+   <div class="fld"><label>หัวข้อ (Short title) <span class="warn">*</span></label><input id="tdb_topic" oninput="tdbDirty()"></div>
+   <div class="grid"><div><label>ประเภท</label><input id="tdb_type" list="tdb_types" oninput="tdbDirty()"><datalist id="tdb_types"></datalist></div>
+    <div><label>ความยาว (เช่น 1H23M หรือ 45M) <span class="small" id="tdb_lenhint"></span></label><input id="tdb_dur" oninput="tdbDirty()"></div></div>
+   <div class="fld"><label>คำอธิบาย / เนื้อหา (ไม่ต้องใส่ RERUN<รหัส> ระบบเติมให้ตามแม่แบบ)</label><textarea id="tdb_desc" rows="8" oninput="tdbDirty()"></textarea></div>
+   <div class="fld"><label>หมายเหตุ</label><input id="tdb_note" oninput="tdbDirty()"></div>
+   <div class="fld"><label>ไฟล์วิดีโอ</label><select id="tdb_vsel" onchange="tdbSel('video')"></select>
+    <div class="small" id="tdb_vpath"></div>
+    <button class="b tb" onclick="tdbPick('video')">📁 เลือกไฟล์จากโฟลเดอร์…</button> เครื่อง ▾ <select id="tdb_vsrc" class="insv"></select></div>
+   <div class="fld"><label>ไฟล์ปก</label><select id="tdb_csel" onchange="tdbSel('cover')"></select>
+    <div class="small" id="tdb_cpath"></div>
+    <button class="b tb" onclick="tdbPick('cover')">📁 เลือกไฟล์จากโฟลเดอร์…</button> <img id="tdb_thumb" class="tdb-thumb" style="display:none" alt="ตัวอย่างปก"><div class="small" id="tdb_thumbnote"></div></div>
+   <div id="tdb_fphost"></div>
+   <div style="margin-top:10px"><button class="b p" onclick="tdbDiff()">ตรวจสอบและดูความต่างก่อนบันทึก</button> <button class="b" onclick="tdbReload()">ยกเลิกการแก้ (โหลดใหม่)</button> <button class="b" onclick="tdbClose()">ปิด</button></div>
+   <div id="tdb_diff" style="display:none" class="card"></div>
+   <details class="card" id="tdb_dangerbox"><summary><b>ลบ / ย้อนกลับ</b></summary><div class="small" id="tdb_dangertxt"></div>
+    <label>พิมพ์ <b id="tdb_delword">DELETE</b> เพื่อยืนยัน</label><input id="tdb_delconf" autocomplete="off"><button class="b d" onclick="tdbDelete()">ยืนยันลบ/ย้อนกลับ</button></details>
+   <details class="card" ontoggle="if(this.open)tdbBackups()"><summary><b>ไฟล์สำรองฐานข้อมูล (สร้างทุกครั้งที่บันทึก)</b></summary><div id="tdb_bk" class="small"></div></details>
+  </div>
+  <div><div class="pvt"><b>ตัวอย่างข้อความที่จะใช้ในไลฟ์ (สดตามที่กรอก)</b>
+   <div class="small">รหัสไลฟ์ (วันไลฟ์) ▾ <input id="tdb_live" style="width:7em;display:inline" maxlength="6" placeholder="อัตโนมัติ" oninput="tdbPrevSoon()"> <span id="tdb_lc"></span></div>
+   <div class="small">ชื่อไลฟ์</div><div class="tt" id="pv_title">-</div><div class="small">คำอธิบาย <span id="pv_gen"></span></div><pre id="pv_desc"></pre>
+   <div class="small">ข้อความวิ่ง OBS</div><div id="pv_scroll" class="tpprev tpbox"></div><div class="small" id="pv_len"></div><div id="pv_warn" class="warn"></div></div></div></div></div>
+</section>
+<section id="tpl">
+ <div class="card"><h3>คู่มือตัวแปรในแม่แบบข้อความ</h3>
+  <div id="lg_help" class="lgbox"></div>
+  <div class="grid" style="grid-template-columns:1fr 2fr auto;margin:8px 0"><div><label>วันที่ไลฟ์ตัวอย่าง</label><input id="lg_date" type="date" onchange="lgLoad()"></div>
+   <div><label>เทปตัวอย่าง ▾</label><select id="lg_tape" onchange="lgLoad()"></select></div><div><br><button class="b" onclick="lgLoad()">รีเฟรช</button></div></div>
+  <div id="lg_code" class="lgcode"></div>
+  <table id="lg_tbl"></table></div>
+ <div class="card"><h3>รูปแบบข้อความ (pattern) — สร้าง/แก้ไข/ทำสำเนา</h3>
+  <p class="small">★ = แม่แบบมาตรฐานที่ระบบใช้จริง (แก้ได้ ลบไม่ได้) · รูปแบบของผู้ใช้สร้างเพิ่มได้ไม่จำกัด แล้วเลือกใช้ได้จากปุ่ม 📝 แม่แบบ ในหน้า “แผนล่วงหน้า” · ชื่อไลฟ์/คำอธิบาย/ข้อความแชร์ต้องขึ้นต้น RERUN{code}, ข้อความวิ่งต้องขึ้นต้น “เทปบันทึก” และไม่มี RERUN</p>
+  ช่องข้อความ ▾ <select id="pm_field" style="width:auto" onchange="pmLoad()"></select> <button class="b p" onclick="pmNew()">＋ สร้างรูปแบบใหม่</button>
+  <table id="pm_tbl"></table></div>
+ <div class="card" id="pm_edit" style="display:none"><h3>แก้ไขรูปแบบ: <span id="pm_title"></span></h3>
+  <div class="grid" style="grid-template-columns:2fr 1fr"><div><label>ชื่อรูปแบบ</label><input id="pm_name"></div>
+   <div><label>กฎข้อความ ▾</label><select id="pm_scope" onchange="pmRender();refreshIns()"><option value="rerun">RERUN (บังคับกฎ)</option><option value="any">ไลฟ์อื่น (เตือนอย่างเดียว)</option></select></div></div>
+  <label>ข้อความรูปแบบ</label> <select class="insv tb" id="pm_ins" data-ctx="pm" data-for="pm_text" data-field=""></select>
+  <textarea id="pm_text" rows="5" oninput="pmRender()"></textarea>
+  <div id="pm_warn" class="warn"></div>
+  <button class="b p" onclick="pmSave(false)">บันทึก</button> <button class="b" onclick="pmSave(true)">บันทึกเป็นรูปแบบใหม่…</button> <button class="b" onclick="document.getElementById('pm_edit').style.display='none'">ปิด</button> <span id="pm_saved" class="small"></span>
+  <b>ตัวอย่างข้อความที่ได้ (ใช้เทป/วันที่จากคู่มือด้านบน)</b> <span id="pm_badge"></span><pre id="pm_prev" class="tpprev"></pre></div>
+ <div class="card"><h3>ตัวอย่างชุดข้อความมาตรฐานของคืนนี้</h3><p class="small">ผลจากแม่แบบมาตรฐาน ★ ทั้ง 4 ช่อง เมื่อใช้เทปและวันที่ตัวอย่างด้านบน</p><div id="pm_set"></div></div>
+ <details class="card"><summary><b>ตั้งค่าขั้นสูง</b> (ท้ายคำอธิบาย, ข้อความตอนลิงก์ยังไม่มา, คำแก้คำผิด)</summary>
+  <div id="tplbox"></div><button class="b p" onclick="saveTpl()">บันทึกค่าขั้นสูง</button> <span id="tplout" class="small"></span></details>
+</section>
+<section id="set"><div class="card" id="rscard"><h3>ตั้งค่า Restream (หลายบัญชี)</h3>
+ <p class="small">ให้ผู้ใช้อื่นนำบัญชี Restream ของตัวเองมาใช้กับโปรแกรมนี้ได้: สร้างแอป developer ของตัวเองที่ Restream แล้วใส่ Client ID / Client Secret ที่นี่ → กด "เชื่อมต่อบัญชี Restream" → เลือก show และช่อง ระบบใช้ได้ทีละ <b>บัญชีที่ใช้งาน (★)</b> เท่านั้น</p>
+ <div id="rs_active" class="small"></div>
+ <table class="rsacc" id="rs_tbl"></table>
+ <div id="rs_msg" class="warn"></div>
+ <details class="card" open><summary><b>＋ เพิ่มบัญชี Restream</b></summary>
+  <div class="grid"><div><label>ชื่อเรียกบัญชี</label><input id="rs_label" placeholder="เช่น ช่องของฉัน"></div>
+   <div><label>Client ID (จากแอป Restream ของคุณ)</label><input id="rs_cid" autocomplete="off"></div>
+   <div><label>Client Secret (เก็บเป็นความลับ ไม่แสดงกลับ)</label><input id="rs_sec" type="password" autocomplete="new-password"></div></div>
+  <label>Redirect URI ที่ต้องไปลงทะเบียนในแอป Restream (ต้องตรงกันทุกตัวอักษร)</label>
+  <div class="grid" style="grid-template-columns:1fr auto"><input id="rs_ru" oninput="this.dataset.auto='0'"><button class="b" onclick="rsCopy()">คัดลอก</button></div>
+  <button class="b p" onclick="rsAdd()">เพิ่มบัญชี</button> <span class="small" id="rs_addmsg"></span>
+  <details><summary class="small"><b>วิธีสร้างแอป Restream และเชื่อมต่อ (ทีละขั้น)</b></summary>
+   <ol class="small">
+    <li>เข้า <b>developers.restream.io</b> → ล็อกอินด้วยบัญชี Restream ของคุณ → <b>Create App</b> (ตั้งชื่อแอปอะไรก็ได้)</li>
+    <li>ในหน้าแอป คัดลอก <b>Client ID</b> และ <b>Client Secret</b> มาใส่ในช่องด้านบน</li>
+    <li>ที่หัวข้อ <b>Redirect URI's</b> วาง <b>Redirect URI ด้านบน</b> ให้ตรงทุกตัวอักษร แล้วกดเพิ่ม</li>
+    <li>ที่หัวข้อ <b>Scopes</b> ติ๊ก: profile.read, channels.read, channels.write, stream.read, events.read, events.write (ถ้ามี) แล้วบันทึก</li>
+    <li>กลับมาที่นี่ กด <b>เพิ่มบัญชี</b> แล้วกด <b>เชื่อมต่อบัญชี Restream</b> → ล็อกอิน/กดอนุญาตที่ Restream → จะเด้งกลับมาที่หน้านี้อัตโนมัติ</li>
+    <li>กด <b>ตั้งค่า show/ช่อง</b> เลือก show และจับคู่ช่อง (เช่น 3 ช่อง RERUN) จากรายการที่ดึงจาก Restream แล้วกด <b>ใช้บัญชีนี้</b></li></ol>
+   <p class="small">ถ้าเปิดหน้านี้จากเครื่องอื่นในวงเดียวกัน ให้เปิดด้วยที่อยู่ที่ใช้จริง (เช่น http://<IP ของเครื่อง>:8765) เพื่อให้ Redirect URI ตรงกับที่ลงทะเบียน · เก็บโทเคนไว้ในเครื่องนี้เท่านั้น (ไฟล์สิทธิ์ 0600)</p></details></details>
+ <div class="card" id="rs_mapcard" style="display:none"><h3>เลือก show และจับคู่ช่อง: <span id="rs_maptitle"></span></h3>
+  <div class="small" id="rs_maperr"></div>
+  <div class="grid"><div><label>Show / รายการ ▾ (ดึงจาก Restream)</label><select id="rs_show"></select></div></div>
+  <table id="rs_maptbl"></table>
+  <button class="b p" onclick="rsSaveMap()">บันทึกการจับคู่</button> <button class="b" onclick="$('rs_mapcard').style.display='none'">ปิด</button> <span class="small" id="rs_mapmsg"></span></div>
+</div>
+<div class="card" id="modecard"><h3>โหมดการทำงานของเครื่องนี้</h3>
+ <p class="small">เครื่องใหม่เริ่มที่ <b>สำรอง (standby) + โหมดทดลองทั้งระบบ</b> = ปลอดภัย ไม่สั่ง OBS/Restream จริง · เมื่อทดสอบด้วย dry-run ผ่านแล้วจึงเปลี่ยนเป็น <b>เครื่องหลัก (active) + ทำงานจริง</b> · ให้มี <b>เครื่องเดียว</b> ที่ต่ออายุโทเคน Restream</p>
+ <div class="grid"><div><label>บทบาท</label><select id="md_role"><option value="standby">สำรอง (standby)</option><option value="active">เครื่องหลัก (active)</option></select></div>
+  <div><label>โหมด</label><select id="md_dry"><option value="1">ทดลองทั้งระบบ (ไม่สั่งของจริง)</option><option value="0">ทำงานจริง</option></select></div>
+  <div><label>ต่ออายุโทเคน Restream ที่เครื่องนี้</label><select id="md_ref"><option value="0">ไม่</option><option value="1">ใช่ (เครื่องเดียวเท่านั้น)</option></select></div></div>
+ <button class="b p" onclick="modeSave()">บันทึกโหมด</button> <span id="md_msg" class="small"></span></div>
+<div class="card"><h3>เมื่อเปิดโปรแกรม (startup)</h3><div class="grid">
+  <div><label>แม่แบบเริ่มต้น (default)</label><select id="su_tpl" class="tplsel"></select></div>
+  <div><label>arm อัตโนมัติเมื่อเปิดโปรแกรม</label><select id="su_arm"><option value="1">ใช่</option><option value="0">ไม่</option></select></div>
+  <div><label>ใช้ plan.csv เป็นตารางด้วย</label><select id="su_plan"><option value="1">ใช่</option><option value="0">ไม่</option></select></div></div>
+  <p class="small">ถ้าเปิด "โหมดทดลองทั้งระบบ" อยู่ การ arm อัตโนมัติจะแค่บันทึก log ว่าจะทำอะไร ไม่สั่ง OBS/Restream จริง</p>
+  <button class="b p" onclick="saveStartup()">บันทึกการตั้งค่าเริ่มต้น</button> <span id="suout" class="small"></span></div>
+<div class="card"><h3>เครื่องนี้</h3><pre id="setbox"></pre>
+ <button class="b" onclick="get('/token?probe=1').then(j=>out('setout',j))">ตรวจโทเคน (แสดงเฉพาะลายนิ้วมือ)</button>
+ <button class="b" onclick="get('/log?n=300',1).then(t=>out('setout',t))">ดูบันทึกระบบ</button><pre id="setout"></pre></div>
+ <details class="card" id="frcard"><summary><b>ตั้งค่าขั้นสูง</b> — คืนค่าโรงงาน (Factory Reset) ⚠</summary>
+  <p class="small">ใช้เมื่อจะส่งต่อโปรแกรม/เริ่มใหม่หมดแบบเครื่องใหม่ · <b>ลบ</b>: ฐานข้อมูลเทป แผนและตารางไลฟ์ แม่แบบข้อความที่แก้ไว้ ที่เก็บวิดีโอ (รายการ) โปรไฟล์/กุญแจ/แคช SSH บัญชีและโทเคน Restream Telegram/Webhook โปรไฟล์ OBS รหัสเข้าใช้หน้าเว็บ ค่าตั้งค่า ประวัติคืนไลฟ์และล็อก · <b>เก็บไว้</b>: แม่แบบแอ็กชัน (ขั้นตอนไลฟ์) และค่ามาตรฐานในโปรแกรม · <b>ไม่แตะ</b>: ไฟล์วิดีโอ/ปกจริง, OBS, บัญชี Restream จริงบนเว็บ Restream · ระบบ <b>สำรองทั้งหมดก่อน</b> เป็นไฟล์ .tar.gz (สิทธิ์ 0600) ข้างโฟลเดอร์ข้อมูล · ไม่เคยทำเองอัตโนมัติ · ทำไม่ได้ขณะกำลังไลฟ์ · ทำได้เฉพาะจากหน้าเว็บที่เปิดบนเครื่องที่รันโปรแกรม</p>
+  <button class="b" onclick="frPlan()">ดูรายการที่จะลบ/เก็บ (ยังไม่ลบอะไร)</button>
+  <div id="fr_plan" class="small"></div>
+  <div id="fr_do" style="display:none;margin-top:8px"><label class="chk"><input type="checkbox" id="fr_rs" checked> ล้างบัญชี/โทเคน Restream ด้วย (รวมโฟลเดอร์เดิมนอกโฟลเดอร์ข้อมูล)</label><br>
+   <label>พิมพ์ <b>FACTORY RESET</b> เพื่อยืนยัน</label><input id="fr_conf" autocomplete="off" placeholder="FACTORY RESET">
+   <button class="b d" onclick="frRun()">⚠ ล้างข้อมูลทั้งหมด (สำรองให้ก่อน)</button></div>
+  <div id="fr_msg" class="small"></div></details>
+</section>
+</main>
+<script>
+const KEY_HELP='หารหัสเข้าใช้หน้าเว็บ RERUN ได้บนเครื่องที่รันโปรแกรมเท่านั้น\n\n• ที่ Mac ให้ดับเบิลคลิกไอคอน “RERUN Login Key” บนเดสก์ท็อป (แสดงรหัสและคัดลอกให้)\n• หรือเปิด Terminal บนเครื่องนั้น แล้วพิมพ์:\n  cat ~/GrokOBS/app/api_key\n\nจากนั้นวางรหัสในช่องด้านล่าง';
+function askKey(prefix){return (prompt((prefix?prefix+'\n\n':'')+KEY_HELP)||'').trim()}
+function onAuthFail(){try{localStorage.removeItem('rerunKey')}catch(e){} const k=askKey('รหัสที่บันทึกไว้ใช้ไม่ได้แล้ว กรุณาหารหัสแล้วใส่ใหม่'); if(k){localStorage.rerunKey=k;location.reload()} }
+function authOk(r){if(r.status===401){onAuthFail();throw new Error('auth')} return r}
+let KEY='__API_KEY__';
+if(!KEY||KEY.startsWith('__')){KEY=(localStorage.rerunKey||'').trim(); if(!KEY){KEY=askKey(''); if(KEY) localStorage.rerunKey=KEY}}
+const H={'X-API-Key':KEY,'Content-Type':'application/json'};
+const $=id=>document.getElementById(id);
+function armTonight(){const d=new Date(),c=String(d.getFullYear()+543-2500)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');if(confirm('ตั้งเวลาไลฟ์คืนนี้ '+c+($('real').checked?' (ทำจริง)':' (ทดลอง)')+' ?'))post('/arm',{code:c,dry_run:!$('real').checked})}
+function loadProf(){get('/obs/profiles').then(j=>{$('obsprof').innerHTML='ใช้อยู่: <b>'+esc(j.active||'ค่าเริ่มต้น (config.json 127.0.0.1)')+'</b><br>'+Object.entries(j.profiles).map(([n,p])=>`<a href="#" onclick="pickProf('${esc(n)}');return false">${esc(n)}</a> ${esc(p.host)}:${p.port} รหัสผ่าน ${esc(p.password)} ไฟล์บน ${esc(p.path_host||'เครื่องนี้')}`).join('<br>')});}
+function pickProf(n){get('/obs/profiles').then(j=>{const p=j.profiles[n];$('op_name').value=n;$('op_host').value=p.host;$('op_port').value=p.port;$('op_kind').value=p.path_host||'';$('op_pw').value=''})}
+function saveProf(){post('/obs/profiles',{name:$('op_name').value,host:$('op_host').value,port:+$('op_port').value,password:$('op_pw').value,path_host:$('op_kind').value}).then(()=>{$('op_pw').value='';loadProf()})}
+function get(u,txt){return fetch(u,{headers:H}).then(authOk).then(r=>txt?r.text():r.json())}
+function post(u,b,ct){return fetch(u,{method:'POST',headers:ct?{'X-API-Key':KEY,'Content-Type':ct}:H,body:ct?b:JSON.stringify(b)}).then(authOk).then(r=>r.json()).then(j=>{out('actout',j);if(j&&j.error_th)alert(j.error_th);refresh();return j})}
+function out(id,j){$(id).textContent=typeof j=='string'?j:JSON.stringify(j,null,1)}
+function esc(s){return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');if(b.dataset.t=='loc')loadLoc();if(b.dataset.t=='tdb')tdbOpen();if(b.dataset.t=='tpl')openTpl();if(b.dataset.t=='plan')loadFO().then(planChk);if(b.dataset.t=='sch')loadSch();if(b.dataset.t=='flow')flowMode('queue');if(b.dataset.t=='scn')loadScenes();if(b.dataset.t=='set'){loadStartup();rsLoad()}});
+function lockPill(L){if(!L||L.error)return '';const k=(L.host||'')+':'+(L.port||'');
+ if(!L.held)return `<span class="pill green" title="${esc(L.message_th)}">OBS ${esc(k)} ว่าง</span>`;
+ return L.mine?`<span class="pill amber" title="${esc(L.message_th)}">🔒 OBS: โปรแกรมนี้ (${esc(L.purpose)})</span>`:`<span class="pill red" title="${esc(L.message_th)}">🔒 OBS ถูกควบคุมโดย ${esc(L.owner)}</span>`}
+function lockBox(L){if(!L)return '-';if(L.error)return esc(L.error);
+ return `${lockPill(L)}<br>${esc(L.message_th)}${L.held?`<br>ผู้ถือ: ${esc(L.owner)} pid ${L.pid} บน ${esc(L.hostname)} · งาน: ${esc(L.purpose)} · ตั้งแต่ ${new Date(L.since*1000).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok'})} · หมดอายุใน ${L.expires_in_s} วิ`:''}${L.stale?'<br><b class="warn">ล็อกค้าง: '+esc(L.stale)+' (กดปลดล็อกค้างได้)</b>':''}`}
+function lockRelease(){get('/obs/lock').then(L=>{if(!L.held&&!L.stale){alert('ไม่มีล็อก');return}
+ let c='RELEASE';if(L.held){if(!confirm('ล็อกยังไม่ค้าง: '+L.message_th+'\n\nบังคับปลดจริงหรือ? (ทำเฉพาะเมื่อแน่ใจว่าผู้ถือค้าง/ตายแล้ว)'))return;if(prompt('พิมพ์ FORCE เพื่อยืนยัน')!=='FORCE')return;c='FORCE'}
+ else if(!confirm('ปลดล็อกค้าง ('+L.stale+') ของ '+L.owner+' ?'))return;post('/obs/lock/release',{confirm:c})})}
+function act(n){$('actout').textContent='กำลังทำ '+n+' …';post('/action/'+n,{real:$('real').checked})}
+function copyShare(){navigator.clipboard.writeText($('share').textContent).then(()=>{$('copied').textContent='คัดลอกแล้ว ✓'},()=>{const r=document.createRange();r.selectNode($('share'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy');$('copied').textContent='คัดลอกแล้ว ✓'})}
+function refresh(){get('/status').then(s=>{
+ const n=s.night;const role=s.host_role=='active';
+ $('hdr').innerHTML=`<span class="pill ${role?'green':'amber'}">${role?'เครื่องหลัก (active)':'เครื่องสำรอง (standby)'}</span> <span class="pill ${s.global_dry_run?'amber':'red'}">${s.global_dry_run?'โหมดทดลองทั้งระบบ':'ทำงานจริง'}</span> <span class="pill">${s.token_refresher?'ต่ออายุโทเคนที่เครื่องนี้':'ไม่ต่ออายุโทเคน'}</span> <span class="pill">${s.now.slice(11,19)}</span>${s.sim?' <span class="pill red">SIM</span>':''} ${lockPill(s.obs_lock)}`;
+ $('lockbox').innerHTML=lockBox(s.obs_lock);
+ if(!n){$('nightinfo').textContent='ยังไม่มีคืนที่วางแผนไว้'}else{const r=n.resolved;
+  $('nightinfo').innerHTML=`<b>${(n.template||'rerun')=='rerun'?'RERUN':''}${n.code}</b> <span class="pill">แม่แบบ ${esc(n.template||'rerun')}</span> วันที่ ${n.date} เริ่ม ${n.start} · สถานะ <b>${n.status}</b> · ${n.armed?'<span class="pill green">ติดตั้งเวลาแล้ว</span>':'<span class="pill amber">ยังไม่ติดตั้งเวลา</span>'} ${n.dry_run?'<span class="pill amber">ทดลอง</span>':'<span class="pill red">จริง</span>'}<br>
+  ชื่อเรื่อง: ${esc(r.title)}<br>วิดีโอ: ${esc(r.video_resolved||'ไม่พบ!')} <i>(${esc(r.video_location)})</i><br>ปก: ${esc(r.cover_resolved||'ไม่พบ!')}<br>
+  วิดีโอจบ: ${n.t_end?new Date(n.t_end*1000).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok'}):'-'}<div class="warn">${(n.warnings||[]).slice(-6).map(esc).join('<br>')}</div>`;
+  $('tl').innerHTML='<tr><th>ขั้นตอน</th><th>กำหนด</th><th>สถานะ</th><th>เวลา</th></tr>'+s.steps_order.map(k=>{const t=n.steps[k];const c=t.done?(t.status=='done'?'done':'miss'):'pend';return `<tr><td>${esc(s.labels_th[k]||(n.flow&&n.flow.steps&&n.flow.steps[k]?k+' · '+((s.step_types||{})[n.flow.steps[k].type]||{}).th:k))}</td><td>${t.due_hms||'-'}</td><td class="${c}">${t.done?(t.status=='done'?'✓ เสร็จ':t.status):'รอ'}</td><td>${(t.at||'').slice(11,19)}</td></tr>`}).join('');
+  $('share').textContent=n.share_text||'ยังไม่มี (จะขึ้นเมื่อได้ลิงก์ครบ 3 ช่อง)';$('events').textContent=(n.events||[]).slice(-60).reverse().join('\n')}
+ const o=s.obs||{};const st=o.stream||{};const m=o.media||{};
+ const ch=Object.values(s.channels||{}).map(c=>`${c.name}: ${c.active?'<b style="color:#c0392b">เปิด</b>':'ปิด'}`).join(' · ');
+ $('livebox').innerHTML=`OBS: ${o.reachable?'เชื่อมต่อได้':'เชื่อมต่อไม่ได้ '+esc(o.error||'')} · สตรีม ${st.outputActive?'<b style="color:#c0392b">ออนแอร์</b>':'ไม่ได้สตรีม'} · ฉาก ${esc(o.scene)} · วิดีโอ ${esc(m.mediaState||'-')} ${m.mediaCursor?Math.round(m.mediaCursor/1000)+'/'+Math.round(m.mediaDuration/1000)+' วิ':''}<br>ช่อง: ${ch||'-'} ${s.channels_error?'<span class="warn">'+esc(s.channels_error)+'</span>':''}<br>โทเคน: ${esc(s.token.saved_by)} fp ${esc(s.token.access_fp)} เหลือ ${Math.round((s.token.access_remaining_s||0)/60)} นาที · Webhook: ${s.notify.webhook_configured?'ตั้งแล้ว':'<span class="warn">ยังไม่ได้ตั้ง</span>'} (ค้างส่ง ${s.notify.pending})`;
+ $('plantbl').innerHTML='<tr><th>วันที่</th><th>เริ่ม</th><th>รหัส</th><th>เทป</th><th>เปิดใช้</th><th>ทดลอง</th><th>สถานะ</th><th></th></tr>'+s.plan.map(p=>`<tr><td>${p.date}</td><td>${p.start}</td><td>${p.code}</td><td>${p.tape_code}</td><td>${p.enabled=='1'?'✓':'-'}</td><td>${p.dry_run=='0'?'จริง':'ทดลอง'}</td><td>${p.state||'-'}</td><td><button class="b" onclick="editPlan('${p.code}')">แก้ไข</button><button class="b" onclick="preview('${p.code}')">ตัวอย่าง</button><button class="b d" onclick="delPlan('${p.code}')">ลบ</button></td></tr>`).join('');
+ $('setbox').textContent=JSON.stringify({host:s.host,role:s.host_role,token:s.token,notify:s.notify},null,1);
+}).catch(e=>{$('hdr').innerHTML='<span class="pill red">เชื่อมต่อโปรแกรมไม่ได้</span>'})}
+function preview(c){get('/plan/preview?code='+c).then(p=>out('prev',p.error?p:`ชื่อเรื่อง:\n${p.title}\n\nคำอธิบาย:\n${p.description}\n\nข้อความวิ่ง:\n${p.scroll_text}\n\nวิดีโอ: ${p.video_resolved} (${p.video_location})\nปก: ${p.cover_resolved}\n\nข้อความแชร์ (ตัวอย่าง):\n${p.share_template}\n\nคำเตือน: ${p.warnings.join(' | ')||'ไม่มี'}`))}
+function delPlan(c){if(confirm('ลบคืน '+c+'?'))fetch('/plan?code='+c,{method:'DELETE',headers:H}).then(r=>r.json()).then(j=>{out('prev',j);refresh()})}
+function dl(u,n){fetch(u,{headers:H}).then(r=>r.blob()).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()})}
+function upCsv(u,inp){inp.files[0].text().then(t=>post(u,t,'text/csv'))}
+const LF=['priority','label','path','host','kind','enabled','note','obs_path'];const LFH={obs_path:'obs_path (พาธฝั่ง OBS)'};let LOCS=[];
+function loadLoc(){get('/locations').then(rows=>{LOCS=rows;drawLoc()})}
+function drawLoc(){$('loctbl').innerHTML='<tr>'+LF.map(k=>`<th>${LFH[k]||k}</th>`).join('')+'<th>ว่าง (GB)</th><th></th></tr>'+LOCS.map((r,i)=>'<tr>'+LF.map(k=>k=='path'?`<td style="min-width:260px"><input id="lp${i}" value="${qa(r[k])}" readonly title="กด เลือก… เพื่อเลือกโฟลเดอร์" onchange="LOCS[${i}].path=this.value"><button class="b tb" onclick="fpOpen(${i})">📁 เลือก…</button> <button class="b tb" title="พิมพ์พาธเอง" onclick="$('lp${i}').readOnly=false;$('lp${i}').focus()">✎</button></td>`:`<td><input value="${qa(r[k])}" onchange="LOCS[${i}].${k}=this.value"></td>`).join('')+`<td>${r.remote?'SSH (ระยะไกล)':(r.free_gb??(r.exists?'-':'ไม่พบ'))}${r.used_pct?' ('+r.used_pct+'% เต็ม)':''}</td><td><button class="b d" onclick="LOCS.splice(${i},1);drawLoc()">ลบ</button></td></tr>`).join('')}
+function addLoc(){LOCS.push({priority:'9',label:'',path:'',host:'any',kind:'video',enabled:'1',note:''});drawLoc()}
+function saveLoc(){post('/locations',LOCS.map(r=>{const o={};LF.forEach(k=>o[k]=r[k]||'');return o})).then(loadLoc)}
+function findTape(){get('/locations/find?tape='+encodeURIComponent($('findtape').value)).then(j=>{out('findout',j);drawFind(j)})}
+
+
+// ---------- text templates + database picker (plan editor) ----------
+const FTH={title:'ชื่อไลฟ์',description:'คำอธิบาย',share:'ข้อความแชร์',scroll_text:'ข้อความวิ่ง OBS',cover_text:'ข้อความบนปก'};
+const FID={title:'f_title',description:'f_description',share:'f_share_text',scroll_text:'f_scroll_text',cover_text:'f_cover_text'};
+let TP={field:'',list:[],cur:null,tape:'',vars:[],manual:{},timer:null,last:null};
+function tpCode(){const c=$('f_code').value.trim();if(c)return c;const d=$('f_date').value.trim();if(/^\d{4}-\d\d-\d\d$/.test(d)){const [y,m,dd]=d.split('-');return String((+y+543)%100).padStart(2,'0')+m+dd}return ''}
+function tpOpen(f){TP.field=f;TP.manual={};const box=$('tp');$(FID[f]).after(box);box.style.display='';$('tp_fth').textContent=FTH[f];
+ if(!TP.tape&&$('f_tape_code').value.trim())TP.tape=$('f_tape_code').value.trim();$('tp_tape').textContent=TP.tape||'-';tpLoadList();if(TP.tape)tpTapeMedia();tpSearch()}
+function tpClose(){$('tp').style.display='none'}
+function tpLoadList(pick){return get('/text-templates?field='+TP.field).then(l=>{TP.list=l;$('tp_sel').innerHTML=l.map(x=>`<option value="${esc(x.id)}">${x.builtin?'★ ':''}${esc(x.name)}</option>`).join('')+'<option value="__new">＋ แม่แบบใหม่ (ว่าง)</option>';
+ const id=pick||(l[0]&&l[0].id)||'__new';$('tp_sel').value=id;tpPick(id)})}
+function tpPick(id){TP.cur=TP.list.find(x=>x.id==id)||null;$('tp_text').value=TP.cur?TP.cur.text:'';$('tp_name').value=TP.cur?TP.cur.name:'';$('tp_scope').value=(TP.cur&&TP.cur.scope)||'rerun';TP.manual={};tpRender()}
+function tpIns(v){const t=$('tp_text'),p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+'{'+v+'}'+t.value.slice(p);tpRender()}
+function tpRender(){clearTimeout(TP.timer);TP.timer=setTimeout(()=>{const man={};Object.entries(TP.manual).forEach(([k,v])=>{if(v!=='')man[k]=v});
+ fetch('/text-templates/render',{method:'POST',headers:H,body:JSON.stringify({text:$('tp_text').value,field:TP.field,params:man,tape_code:TP.tape,code:tpCode(),date:$('f_date').value.trim(),video:$('tp_video').value,scope:$('tp_scope').value})}).then(r=>r.json()).then(j=>{TP.last=j;
+ $('tp_prev').textContent=j.text||'';$('tp_badge').innerHTML=(j.rule_warnings||[]).length?'<span class="pill red">ผิดกฎ</span>':'<span class="pill green">✓ ตามกฎ</span>';
+ $('tp_warn').innerHTML=[...(j.rule_warnings||[]),...(j.var_messages||[]),...((j.unfilled||[]).length?['ยังไม่มีค่า: {'+j.unfilled.join('} {')+'}']:[]),...(TP.tape&&!j.tape_found?['ไม่พบเทป '+TP.tape+' ในฐานข้อมูล — กรอกค่าเอง แล้วบันทึกลงฐานข้อมูลได้']:[])].map(esc).join('<br>');
+ const vs=VD?allowedVars(TP.field,$('tp_scope').value!='any'):[],vl=Object.fromEntries((VD?VD.variables:[]).map(v=>[v.name,v.label]));
+ $('tp_chips').innerHTML='ตัวแปรที่ใช้ได้ในช่องนี้ (คลิกเพื่อแทรก): '+vs.map(v=>`<span class="chip" title="${qa(vl[v]||'')}" onclick="tpIns('${v}')">{${v}} <small>${esc(vl[v]||'')}</small></span>`).join('');
+ const focus=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.v:null;
+ $('tp_vars').innerHTML='<tr><th>ตัวแปร</th><th>ค่าที่ใช้</th><th>ที่มา</th></tr>'+(j.variables||[]).map(v=>`<tr><td><code>{${v.name}}</code><div class="small">${esc(v.label)}</div></td><td>${v.source=='live'?'<span class="small">เติมตอนไลฟ์</span>':`<textarea rows="${String(v.value).length>60?3:1}" data-v="${v.name}" placeholder="${esc(v.value)}" oninput="TP.manual['${v.name}']=this.value;tpRender()">${esc(TP.manual[v.name]||'')}</textarea>`}</td><td><span class="src ${v.source}">${{database:'ฐานข้อมูล',manual:'พิมพ์เอง',derived:'คำนวณ',live:'ตอนไลฟ์',empty:'ว่าง',missing:'ว่าง',plan:'แผน'}[v.source]||v.source}</span></td></tr>`).join('');
+ if(focus){const el=document.querySelector(`#tp_vars textarea[data-v="${focus}"]`);if(el){el.focus();el.selectionStart=el.selectionEnd=el.value.length}}})},250)}
+function tpSearch(){clearTimeout(TP.st);TP.st=setTimeout(()=>get('/textdb/search?limit=40&q='+encodeURIComponent($('tp_q').value.trim())).then(j=>{
+ $('tp_res').innerHTML=j.rows.map(r=>`<div class="${r.tape_code==TP.tape?'sel':''}" onclick="tpSetTape('${r.tape_code}')"><b>${r.tape_code}</b> ${esc(r.topic)} <span class="small">${esc(r.date_th)} · ${esc(r.length||'?')} · ไลฟ์แล้ว ${esc(r.times_streamed||0)} ครั้ง${r.source=='app'?' · <b>เพิ่มในแอป</b>':''}</span></div>`).join('')||'<div class="small">ไม่พบ — กรอกค่าเองแล้วกด “บันทึกลงฐานข้อมูล”</div>'}),250)}
+function tpSetTape(c){TP.tape=c;$('tp_tape').textContent=c||'-';$('tp_video').innerHTML='<option value="">(อัตโนมัติจากฐานข้อมูล)</option>';if(c)tpTapeMedia();tpSearch();tpRender()}
+function tpTapeMedia(){get('/textdb/tape?code='+TP.tape).then(t=>{if(t.error)return;$('tp_video').innerHTML='<option value="">(อัตโนมัติจากฐานข้อมูล)</option>'+(t.videos||[]).map(v=>`<option value="${esc(v.path)}">${esc(v.path.split(/[\\/]/).pop())} — ${esc(v.location)}</option>`).join('')+(t.video_path&&!/^NOT/.test(t.video_path)?`<option value="${esc(t.video_path)}">${esc(t.video_path.split(/[\\/]/).pop())} — ฐานข้อมูล</option>`:'')})}
+function tpVideos(){get('/textdb/videos?q='+encodeURIComponent($('tp_vq').value)+'&tape='+TP.tape).then(l=>{$('tp_video').innerHTML='<option value="">(อัตโนมัติจากฐานข้อมูล)</option>'+l.map(v=>`<option value="${esc(v.path)}">${esc(v.path.split(/[\\/]/).pop())} — ${esc(v.location)}</option>`).join('');if(l.length){$('tp_video').value=l[0].path;tpRender()}})}
+function tpSave(asNew){const b={field:TP.field,text:$('tp_text').value,name:$('tp_name').value||('แม่แบบ '+FTH[TP.field]),scope:$('tp_scope').value,sample_tape:TP.tape};if(!asNew&&TP.cur)b.id=TP.cur.id;
+ fetch('/text-templates',{method:'POST',headers:H,body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{$('tp_saved').textContent=j.ok?'บันทึกแล้ว ✓':'ไม่บันทึก: '+(j.errors||[j.error]).join('; ');if(j.ok)tpLoadList(j.id)})}
+function tpDel(){if(!TP.cur||TP.cur.builtin){alert('แม่แบบมาตรฐาน (★) ลบไม่ได้ แก้ไขได้');return}if(confirm('ลบแม่แบบ '+TP.cur.name+'?'))fetch('/text-templates?id='+encodeURIComponent(TP.cur.id),{method:'DELETE',headers:H}).then(()=>tpLoadList())}
+function tpDup(){if(!TP.cur){alert('เลือกแม่แบบก่อน');return}const n=(prompt('ชื่อสำเนา',TP.cur.name+' (สำเนา)')||'').trim();if(!n)return;fetch('/text-templates/duplicate',{method:'POST',headers:H,body:JSON.stringify({id:TP.cur.id,name:n})}).then(r=>r.json()).then(j=>{if(!j.ok){alert((j.errors||[j.error]).join('\n'));return}tpLoadList(j.id)})}
+function tpRen(){if(!TP.cur||TP.cur.builtin){alert('แม่แบบมาตรฐาน (★) เปลี่ยนชื่อไม่ได้ — ทำสำเนาแล้วตั้งชื่อใหม่ได้');return}const n=(prompt('ชื่อใหม่',TP.cur.name)||'').trim();if(!n||n==TP.cur.name)return;fetch('/text-templates/rename',{method:'POST',headers:H,body:JSON.stringify({id:TP.cur.id,name:n})}).then(r=>r.json()).then(j=>{if(!j.ok){alert((j.errors||[j.error]).join('\n'));return}tpLoadList(TP.cur.id)})}
+function tpApply(){if(!TP.last)return;$(FID[TP.field]).value=TP.last.text;if($('tp_fillplan').checked){if(TP.tape&&!$('f_tape_code').value){setSel('f_tape_code',TP.tape);mediaFill(TP.tape,'f_video_sel','f_cover_sel')}if($('tp_video').value&&!$('f_video').value)$('f_video').value=$('tp_video').value}
+ planChk();$(FID[TP.field]).style.background='#fff8d6';setTimeout(()=>$(FID[TP.field]).style.background='',1200)}
+function tpFillDb(){const m=TP.manual,v=Object.fromEntries((TP.last&&TP.last.variables||[]).map(x=>[x.name,x.value]));const g=k=>m[k]||v[k]||'';
+ $('db_code').value=TP.tape||g('tape_code');$('db_topic').value=g('topic');$('db_date_th').value=g('date_th');$('db_type').value=g('type_th');$('db_duration').value=g('length_hm')||g('duration');$('db_video').value=$('tp_video').value||$('f_video').value;$('db_description').value=g('body')||(TP.last&&TP.last.field=='scroll_text'?TP.last.text:'')}
+function tpAddDb(){const b={code:$('db_code').value.trim(),topic:$('db_topic').value.trim(),date_th:$('db_date_th').value.trim(),type:$('db_type').value.trim(),duration:$('db_duration').value.trim(),video:$('db_video').value.trim(),description:$('db_description').value.trim()};
+ fetch('/textdb/records',{method:'POST',headers:H,body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{$('db_out').innerHTML=j.ok?'<span class="ok">บันทึกเทป '+j.code+' แล้ว ✓</span>':'<span class="warn">'+esc((j.errors||[j.error]).join('; '))+'</span>';if(j.ok){TP.manual={};$('tp_q').value=j.code;tpSetTape(j.code)}})}
+// ---------- v3.4: รายการเลือก (drop-down), คู่มือตัวแปร, จัดการรูปแบบข้อความ ----------
+const qa=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const opt=(v,t,sel)=>`<option value="${qa(v)}"${sel?' selected':''}>${esc(t)}</option>`;
+let FO=null,VD=null,AO=null;
+function loadFO(){return get('/form-options').then(j=>{FO=j;return j})}
+function loadVD(){return get('/text-templates/variables').then(j=>{VD=j;return j})}
+function loadAO(){return get('/action-options').then(j=>{AO=j;return j})}
+function setSel(id,v){const s=$(id);v=v==null?'':String(v);if(v!==''&&![...s.options].some(o=>o.value===v)){const x=[...s.options].find(o=>o.value=='__x');const o=new Option(v+' (ค่าเดิม)',v);x?s.add(o,x):s.add(o)}s.value=v;s.dataset.prev=v}
+function isRerunTpl(id){const n=$(id).value||(FO&&FO.default_template)||'rerun';const t=TPLS.find(x=>x.name==n);return t?t.engine=='builtin':n=='rerun'}
+// เวลาเริ่ม: เลือกจากรายการ หรือเลือกเวลาเองจากตัวเลือกเวลา (ไม่พิมพ์)
+function timeInit(id,list,cur){const s=$(id),l=[...list];if(cur&&!l.includes(cur))l.push(cur);
+ s.innerHTML=l.map(t=>opt(t,t+((FO&&FO.standard_starts||[]).includes(t)?' (เวลามาตรฐาน)':''))).join('')+'<option value="__x">＋ เวลาอื่น…</option>';
+ s.value=cur||l[0]||'';s.dataset.prev=s.value;
+ if(!$(id+'_x')){const i=document.createElement('input');i.type='time';i.id=id+'_x';i.style.cssText='display:none;margin-top:4px';i.onchange=()=>{if(i.value){setSel(id,i.value);i.style.display='none';s.dispatchEvent(new Event('change'))}};s.after(i)}}
+function timeChg(s){if(s.value=='__x'){const i=$(s.id+'_x');i.style.display='';i.focus();s.value=s.dataset.prev||s.options[0].value;return false}s.dataset.prev=s.value;return true}
+// รหัสเทป: เลือกจากฐานข้อมูล (พร้อมช่องค้นหา)
+function tapeOpts(q,cur){q=(q||'').toLowerCase();const t=FO.tapes.filter(x=>!q||x.code.includes(q)||(x.topic||'').toLowerCase().includes(q)||(x.date_th||'').includes(q));
+ let h='<option value="">(ไม่เลือก)</option>'+t.slice(0,300).map(x=>opt(x.code,`${x.code} — ${x.topic||'-'} · ${x.length||'?'} · ไลฟ์แล้ว ${x.times_streamed||0} ครั้ง`)).join('');
+ if(cur&&!t.some(x=>x.code==cur))h+=opt(cur,cur+(FO.tapes.some(x=>x.code==cur)?'':' (ไม่มีในฐานข้อมูล)'));
+ return h+'<option value="__x">＋ ใส่รหัสเทปอื่น…</option>'}
+function tapeInit(id,cur){const s=$(id);s.innerHTML=tapeOpts('',cur||'');s.value=cur||'';s.dataset.prev=s.value}
+function tapeFilter(id,qid){const s=$(id),cur=s.value=='__x'?'':s.value;s.innerHTML=tapeOpts($(qid).value.trim(),cur);s.value=cur;s.dataset.prev=cur}
+function tapeChg(s){if(s.value=='__x'){const v=(prompt('รหัสเทป 6 หลัก = วันที่บันทึกแบบ พ.ศ. ปปดดวว เช่น 690626')||'').trim();s.value=s.dataset.prev||'';if(!v)return false;if(!/^\d{6}$/.test(v)){alert('รหัสเทปต้องเป็นตัวเลข 6 หลัก เช่น 690626');return false}setSel(s.id,v)}s.dataset.prev=s.value;return true}
+// ไฟล์วิดีโอ/ปก: เลือกจากไฟล์ที่ค้นเจอในที่เก็บวิดีโอตามรหัสเทป
+function mediaFill(tape,vsel,csel,keepV,keepC){const fill=(id,l,cur)=>{$(id).innerHTML='<option value="">(ค้นหาอัตโนมัติ)</option>'+l.map(v=>opt(v.path,v.path.split(/[\\/]/).pop()+' — '+(v.location||''))).join('');if(cur&&[...$(id).options].some(o=>o.value==cur))$(id).value=cur};
+ fill(vsel,[]);fill(csel,[]);if(!/^\d{6}$/.test(tape||''))return Promise.resolve();
+ return get('/locations/find?tape='+tape).then(j=>{fill(vsel,(j.video&&j.video.candidates)||[],keepV);fill(csel,(j.cover&&j.cover.candidates)||[],keepC)}).catch(()=>{})}
+// ตัวแปร: ปุ่ม "แทรกตัวแปร" + ตรวจชื่อตัวแปร
+function allowedVars(f,rerun){return (((VD.fields||{})[f])||{})[rerun?'rerun':'generic']||[]}
+function insCtx(sel){const c=sel.dataset.ctx,f=sel.dataset.field;
+ if(c=='plan')return{f,rerun:isRerunTpl('f_template'),typed:true,extra:[]};
+ if(c=='sch')return{f,rerun:isRerunTpl('s_template'),typed:true,extra:svExtraKeys()};
+ if(c=='pm')return{f:PM.field,rerun:$('pm_scope').value!='any',typed:false,extra:[]};
+ return null}
+function insOptions(sel){if(sel.dataset.ctx=='flow')return{off:false,html:'<option value="">＋ แทรกตัวแปร ▾</option>'+AO.variables.map(v=>opt(v.name,`{${v.name}} — ${v.label}`)).join('')};
+ const c=insCtx(sel);if(!VD||!c)return{off:true,html:'<option value="">…</option>'};
+ if(c.typed&&c.rerun&&!['share','cover_text'].includes(c.f))return{off:true,html:'<option value="">(ช่องนี้ไม่แทนตัวแปร)</option>'};
+ const ok=new Set(allowedVars(c.f,c.rerun));let h='<option value="">＋ แทรกตัวแปร ▾</option>';
+ VD.groups.forEach(g=>{const vs=VD.variables.filter(v=>v.group==g.id&&ok.has(v.name));if(vs.length)h+=`<optgroup label="${qa(g.label)}">`+vs.map(v=>opt(v.name,`{${v.name}} — ${v.label} (เช่น ${v.example.slice(0,24).replace(/\n/g,' ')})`)).join('')+'</optgroup>'});
+ if(c.extra.length)h+='<optgroup label="ค่าที่ตั้งเองในตาราง">'+c.extra.map(k=>opt(k,'{'+k+'}')).join('')+'</optgroup>';
+ return{off:false,html:h}}
+function refreshIns(){document.querySelectorAll('select.insv').forEach(sel=>{const r=insOptions(sel);sel.innerHTML=r.html;sel.disabled=r.off;sel.onchange=()=>insVar(sel)})}
+function insVar(sel){const v=sel.value;if(!v)return;const el=$(sel.dataset.for);const p=el.selectionStart==null?el.value.length:el.selectionStart,e=el.selectionEnd==null?p:el.selectionEnd;
+ el.value=el.value.slice(0,p)+'{'+v+'}'+el.value.slice(e);const np=p+v.length+2;el.focus();try{el.setSelectionRange(np,np)}catch(x){}sel.value='';el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'))}
+function varNames(t){return[...new Set([...(t||'').matchAll(/\{([a-z_]+)\}/g)].map(x=>x[1]))]}
+function varWarn(f,t,rerun,typed,extra){const names=varNames(t);if(!names.length||!VD)return[];const known=new Set(VD.variables.map(v=>v.name));
+ const noexp=typed&&rerun&&!['share','cover_text'].includes(f);const ok=new Set(noexp?[]:allowedVars(f,rerun));(extra||[]).forEach(k=>ok.add(k));
+ const unk=names.filter(n=>!known.has(n)&&!ok.has(n)),uns=names.filter(n=>known.has(n)&&!ok.has(n)),L=a=>a.map(n=>'{'+n+'}').join(' '),m=[];
+ if(unk.length)m.push('ไม่รู้จักตัวแปร '+L(unk)+' — พิมพ์ผิดหรือเปล่า? ใช้ปุ่ม “แทรกตัวแปร” เลือกแทนการพิมพ์เอง');
+ if(uns.length)m.push(noexp?('ช่องนี้ในแผนของ RERUN ไม่แทนค่าตัวแปร '+L(uns)+' (ข้อความจะถูกส่งไปทั้งอย่างนั้น) — ใช้ปุ่ม 📝 แม่แบบ เพื่อเติมข้อความจริง หรือเว้นว่างให้ใช้แม่แบบมาตรฐาน'):('ตัวแปร '+L(uns)+' ใช้ในช่องนี้ไม่ได้ (ระบบไม่แทนค่าให้ตอนไลฟ์)'));
+ return m}
+function ruleWarn(f,t,code){const m=[],pre='RERUN'+code;t=t.trim();
+ if((f=='title'||f=='description')&&code&&!t.startsWith(pre))m.push((FTH[f])+'ต้องขึ้นต้นด้วย '+pre);
+ if(f=='share'&&code&&!t.split(/\n\s*\n/)[0].trim().startsWith(pre))m.push('ข้อความแชร์ต้องขึ้นต้นด้วย '+pre);
+ if(f=='scroll_text'){if(!t.startsWith('เทปบันทึก'))m.push('ข้อความวิ่งต้องขึ้นต้นด้วย “เทปบันทึก”');if(t.includes('RERUN'))m.push('ข้อความวิ่งห้ามมี RERUN')}
+ return m}
+// ---------- แผนล่วงหน้า ----------
+const PF=['date','start','template','code','tape_code','share_text','cover_text','title','description','scroll_text','cover','video','enabled','dry_run','note'];
+const PFT={title:['f_title'],description:['f_description'],share:['f_share_text'],scroll_text:['f_scroll_text'],cover_text:['f_cover_text']};
+function planChk(){if(!VD||!FO)return[];const rerun=isRerunTpl('f_template'),code=tpCode(),st=$('f_start').value;
+ $('f_codehint').textContent=$('f_code').value.trim()?'':(code?'คำนวณได้: '+code+' (RERUN'+code+')':'');
+ $('f_starthint').innerHTML=(rerun&&st&&!(FO.standard_starts||[]).includes(st))?'<span class="warn">ไม่ใช่เวลามาตรฐาน (20:55 / 20:25) — ใช้เฉพาะคืนทดสอบ</span>':'';
+ const all=[];Object.entries(PFT).forEach(([f,[id]])=>{const t=$(id).value;let m=varWarn(f,t,rerun,true,[]);if(rerun&&t.trim()&&!t.includes('{'))m=m.concat(ruleWarn(f,t,code));$('w_'+f).innerHTML=m.map(esc).join('<br>');all.push(...m)});return all}
+function planTape(s){if(!tapeChg(s))return;mediaFill(s.value,'f_video_sel','f_cover_sel');planChk()}
+function editPlan(c){get('/plan').then(rows=>{const r=rows.find(x=>(x.code||'')==c)||{};PF.forEach(k=>{if(k=='start')setSel('f_start',r.start||'20:55');else if(k=='tape_code')setSel('f_tape_code',r.tape_code||'');else $('f_'+k).value=r[k]||(k=='code'?c:'')});
+ $('f_tape_q').value='';mediaFill(r.tape_code,'f_video_sel','f_cover_sel',r.video,r.cover);refreshIns();planChk()})}
+function savePlan(){const w=planChk();if(!$('f_date').value){alert('กรุณาเลือกวันที่ไลฟ์');return}
+ if(!$('f_tape_code').value&&isRerunTpl('f_template')&&!confirm('ยังไม่ได้เลือกรหัสเทป (แม่แบบ RERUN ต้องใช้เทป) — บันทึกต่อไหม?'))return;
+ if(w.length&&!confirm('มีคำเตือน:\n• '+w.join('\n• ')+'\n\nบันทึกต่อไปไหม?'))return;
+ const code=tpCode();if(FO&&FO.plan_codes.includes(code)&&!confirm('มีคืนรหัส '+code+' ในแผนอยู่แล้ว — บันทึกทับ?'))return;
+ const b={};PF.forEach(k=>b[k]=$('f_'+k).value);post('/plan',b).then(j=>{out('prev',j.preview?j.preview.map(p=>({title:p.title,description:p.description,scroll_text:p.scroll_text,video:p.video_resolved,cover:p.cover_resolved,warnings:p.warnings})):j);loadFO()})}
+// ---------- แอ็กชัน (ขั้นตอนของแม่แบบไลฟ์) ----------
+let STYPES={},TPLS=[],FL=null;
+function loadTplList(){return Promise.all([get('/stream-templates'),get('/step-types')]).then(([l,t])=>{TPLS=l;STYPES=t;
+ document.querySelectorAll('.tplsel').forEach(sel=>{const v=sel.value;const first=sel.id=='f_template'?'<option value="">rerun (ค่าเริ่มต้น)</option>':'';sel.innerHTML=first+l.map(x=>`<option value="${qa(x.name)}">${esc(x.name)} — ${esc(x.title)}${x.valid?'':' ⚠'}</option>`).join('');if(v)sel.value=v});
+ const g={};Object.entries(t).forEach(([k,v])=>(g[v.group]=g[v.group]||[]).push([k,v]));
+ $('fl_add').innerHTML=Object.entries(g).map(([n,a])=>`<optgroup label="${qa(n)}">`+a.map(([k,v])=>opt(k,v.th+'  ['+k+']')).join('')+'</optgroup>').join('');
+ $('fl_add').onchange=()=>{$('fl_adddesc').textContent=(STYPES[$('fl_add').value]||{}).desc||''};$('fl_add').onchange()})}
+function trig(a){a=a||{};if('after' in a)return{k:'after',ref:a.after,v:a.offset||0};if('end' in a)return{k:'end',ref:'',v:a.end};return{k:'T',ref:'',v:a.T||0}}
+const fmtS=s=>{s=Math.abs(+s||0);return s>=60?(Math.round(s/6)/10)+' นาที':s+' วินาที'};
+function trigTxt(g){return g.k=='T'?(g.v<0?'= ก่อนเริ่มไลฟ์ '+fmtS(g.v):g.v>0?'= หลังเริ่มไลฟ์ '+fmtS(g.v):'= ตอนเริ่มไลฟ์'):g.k=='after'?'= หลังแอ็กชัน “'+g.ref+'” '+fmtS(g.v):'= เทียบเวลาวิดีโอจบ '+(g.v<0?'ก่อน ':g.v>0?'หลัง ':'ตรงเวลา ')+(g.v?fmtS(g.v):'')}
+function loadFlow(name){return Promise.all([loadTplList(),loadAO(),loadVD()]).then(()=>get('/stream-templates/'+name)).then(t=>{FL=t;FL.draft=false;$('fl_sel').value=t.name;$('fl_title').value=t.title||'';$('fl_engine').value=t.engine=='builtin'?'builtin (ดูได้อย่างเดียว)':'flow';drawFlow();showVal(t.validation);drawGuide()})}
+function fieldHtml(i,s,f,dis){const v=(s.params||{})[f.key],k=f.key,d=dis?' disabled':'';const dv=(STYPES[s.type].params||{})[k];
+ const lab=`<label>${esc(f.label)}${f.required?' <span class="warn">*</span>':''}</label>`,hp=f.help?`<div class="small">${esc(f.help)}</div>`:'';let h;
+ switch(f.kind){
+ case 'number':h=`<input type="number" min="0" value="${qa(v??'')}"${d} onchange="setP(${i},'${k}',this.value===''?undefined:+this.value)">`;break;
+ case 'bool':{const b=(v===undefined?dv:v)===true;h=`<select${d} onchange="setP(${i},'${k}',this.value=='1')"><option value="1"${b?' selected':''}>ใช่</option><option value="0"${b?'':' selected'}>ไม่</option></select>`;break}
+ case 'select':{const o=AO[f.options]||[];h=`<select${d} onchange="setP(${i},'${k}',this.value)">`+(v&&!o.some(x=>x.value==v)?opt(v,v+' (ไม่รู้จัก)',1):'')+o.map(x=>opt(x.value,x.label,x.value==(v||(f.options=='on_fail'?'warn':'info')))).join('')+'</select>';break}
+ case 'scene':case 'source':case 'scenedef':{const list=f.kind=='scene'?AO.scenes:f.kind=='scenedef'?AO.scene_defs:(AO.sources[f.role]||AO.all_sources);h=`<select${d} onchange="pickNamed(${i},'${k}',this)"><option value="">${f.required?'— เลือก —':'(ไม่ระบุ)'}</option>`+list.map(x=>opt(x,x,x==v)).join('')+(v&&!list.includes(v)?opt(v,v+' (พิมพ์เอง)',1):'')+(f.kind=='scenedef'?'':'<option value="__x">＋ ชื่ออื่น…</option>')+'</select>';break}
+ case 'channels':{const all=v==null||v=='all',sel=Array.isArray(v)?v:(typeof v=='string'&&v!='all'?v.split(',').map(x=>x.trim()):[]);
+  h=`<div id="ch_${i}_${k}"><label class="chk"><input type="checkbox" data-all="1"${all?' checked':''}${d} onchange="multiSet(${i},'${k}',1,this)"> ทุกช่อง</label>`+AO.channels.map(c=>`<label class="chk"><input type="checkbox" value="${qa(c.name)}"${!all&&sel.includes(c.name)?' checked':''}${d} onchange="multiSet(${i},'${k}',1,this)"> ${esc(c.label)}</label>`).join('')+'</div>';break}
+ case 'checks':case 'sources':{const list=f.kind=='checks'?AO.checks:AO.all_sources.map(x=>({value:x,label:x})),sel=Array.isArray(v)?v:[];
+  h=`<div id="ch_${i}_${k}">`+list.map(c=>`<label class="chk"><input type="checkbox" value="${qa(c.value)}"${sel.includes(c.value)?' checked':''}${d} onchange="multiSet(${i},'${k}')"> ${esc(c.label)}</label>`).join('')+'</div>';break}
+ case 'var':h=`<select class="insv tb" data-ctx="flow" data-for="p_${i}_${k}"${d}></select><input id="p_${i}_${k}" value="${qa(v??'')}"${d} onchange="setP(${i},'${k}',this.value)" oninput="stepWarn(${i})">`;break;
+ default:h=`<input value="${qa(v??'')}"${d} onchange="setP(${i},'${k}',this.value)">`}
+ return `<div>${lab}${h}${hp}</div>`}
+function stepCard(s,i,ro,ids){const g=trig(s.at),d=ro?' disabled':'',T=STYPES[s.type]||{th:'(ไม่รู้จัก)',params:{},fields:[]};const en=s.enabled!==false;
+ const types=Object.entries(STYPES).reduce((m,[k,v])=>((m[v.group]=m[v.group]||[]).push([k,v]),m),{});
+ const known=new Set((T.fields||[]).map(f=>f.key)),extra=Object.fromEntries(Object.entries(s.params||{}).filter(([k])=>!known.has(k)));
+ return `<div class="stp ${en?'':'off'}" id="stp_${i}"><div class="sth"><b>#${i+1}</b> <span>รหัส</span><input value="${qa(s.id)}"${d} style="width:9em" onchange="stepId(${i},this)">
+ <span>แอ็กชัน ▾</span><select${d} onchange="chType(${i},this.value)" style="max-width:22em">${Object.entries(types).map(([n,a])=>`<optgroup label="${qa(n)}">`+a.map(([k,v])=>opt(k,v.th+'  ['+k+']',k==s.type)).join('')+'</optgroup>').join('')}${STYPES[s.type]?'':opt(s.type,s.type+' (ไม่รู้จัก)',1)}</select>
+ <label class="chk"><input type="checkbox"${en?' checked':''}${d} onchange="stepEn(${i},this.checked)"> ใช้งาน</label>
+ ${ro?'':`<button class="b tb" onclick="mv(${i},-1)">▲</button><button class="b tb" onclick="mv(${i},1)">▼</button><button class="b tb" onclick="dupStep(${i})">ทำซ้ำ</button><button class="b tb d" onclick="delStep(${i})">✕ ลบ</button>`}</div>
+ <div class="small">${esc(T.desc||'')}</div>
+ <div style="margin-top:4px">เวลา ▾ <select style="width:5.5em"${d} onchange="setTrig(${i},'k',this.value)"><option value="T"${g.k=='T'?' selected':''}>T</option><option value="after"${g.k=='after'?' selected':''}>หลัง</option><option value="end"${g.k=='end'?' selected':''}>จบ</option></select>
+  ${g.k=='after'?`<select style="width:9em"${d} onchange="setTrig(${i},'ref',this.value)">${ids.filter(x=>x!=s.id).map(x=>opt(x,x,x==g.ref)).join('')}</select>`:''}
+  <input style="width:6em" type="number" value="${qa(g.v)}"${d} onchange="setTrig(${i},'v',+this.value)"> วินาที <span class="small">${esc(trigTxt(g))}</span></div>
+ ${(T.fields||[]).length?`<div class="grid">${T.fields.map(f=>fieldHtml(i,s,f,ro)).join('')}</div>`:'<div class="small">แอ็กชันนี้ไม่มีค่าที่ต้องตั้ง</div>'}
+ <div class="warn" id="ws_${i}"></div>
+ <details><summary class="small">ขั้นสูง: บันทึกช่วยจำ / พารามิเตอร์อื่น (JSON)</summary><input placeholder="บันทึกช่วยจำของขั้นตอนนี้" value="${qa(s.note||'')}"${d} onchange="FL.steps[${i}].note=this.value||undefined" style="margin:4px 0">
+  <textarea rows="2"${d} onchange="setParams(${i},this)">${esc(JSON.stringify(s.params||{}))}</textarea><div class="small">${Object.keys(extra).length?'พารามิเตอร์ที่ไม่อยู่ในฟอร์ม: '+esc(JSON.stringify(extra)):''}</div></details></div>`}
+function drawFlow(){const ro=FL.engine=='builtin',ids=FL.steps.map(s=>s.id);
+ $('fl_steps').innerHTML=FL.steps.map((s,i)=>stepCard(s,i,ro,ids)).join('')||'<p class="small">ยังไม่มีแอ็กชัน — เลือกชนิดด้านล่างแล้วกด “＋ เพิ่ม”</p>';
+ $('fl_note').innerHTML=ro?'แม่แบบ <b>rerun</b> ทำงานด้วยเครื่องยนต์เดิมที่ผ่านการทดสอบแล้ว (ดูได้อย่างเดียว ลบ/ทับไม่ได้) — กด “ทำสำเนา (เพื่อแก้ไข)” เพื่อได้ฉบับที่แก้ได้':(FL.draft?'<b>แม่แบบใหม่ (ยังไม่บันทึก)</b> — เพิ่มแอ็กชันแล้วกด “บันทึกเป็นแม่แบบใหม่…”':'แม่แบบนี้แก้ไขได้ — บันทึกทับจะถามยืนยันและเก็บสำรองฉบับเดิมให้อัตโนมัติ (.bak)');
+ refreshIns();FL.steps.forEach((s,i)=>stepWarn(i))}
+function stepWarn(i){const s=FL.steps[i],el=$('ws_'+i);if(!el||!AO)return;const T=STYPES[s.type]||{fields:[]},ok=new Set(AO.variables.map(v=>v.name)),m=[];
+ (T.fields||[]).filter(f=>f.kind=='var').forEach(f=>{const inp=$('p_'+i+'_'+f.key),t=inp?inp.value:(s.params||{})[f.key];const bad=varNames(t).filter(n=>!ok.has(n));if(bad.length)m.push('ตัวแปร '+bad.map(n=>'{'+n+'}').join(' ')+' ใน “'+f.label+'” ไม่ใช่ตัวแปรมาตรฐาน — พิมพ์ผิดหรือเปล่า? (ถ้าเป็นค่าที่ตั้งเองในตาราง ให้ตรวจชื่อให้ตรง)')});
+ el.innerHTML=m.map(esc).join('<br>')}
+function setP(i,k,v){const s=FL.steps[i];s.params=s.params||{};if(v===undefined||v==='')delete s.params[k];else s.params[k]=v;const ta=document.querySelector('#stp_'+i+' details textarea');if(ta)ta.value=JSON.stringify(s.params);stepWarn(i)}
+function multiSet(i,k,chan,el){const box=$('ch_'+i+'_'+k),all=box.querySelector('[data-all]'),sp=[...box.querySelectorAll('input:not([data-all])')];
+ if(chan){if(el===all&&all.checked)sp.forEach(x=>x.checked=false);else if(el!==all&&el.checked)all.checked=false;const vals=sp.filter(x=>x.checked).map(x=>x.value);if(all.checked||!vals.length){all.checked=true;setP(i,k,'all');return}setP(i,k,vals);return}
+ const vals=sp.filter(x=>x.checked).map(x=>x.value);setP(i,k,vals.length?vals:undefined)}
+function pickNamed(i,k,sel){if(sel.value=='__x'){const n=(prompt('ชื่อ (ต้องตรงกับชื่อใน OBS ทุกตัวอักษร)')||'').trim();if(n)setP(i,k,n);drawFlow();return}setP(i,k,sel.value)}
+function stepId(i,el){const v=el.value.trim();if(!/^[A-Za-z0-9_\-]{1,40}$/.test(v)){alert('รหัสแอ็กชันใช้ได้เฉพาะ A-Z a-z 0-9 _ - ไม่เกิน 40 ตัว');el.value=FL.steps[i].id;return}
+ if(FL.steps.some((x,j)=>j!=i&&x.id==v)){alert('มีรหัสนี้อยู่แล้ว ใช้รหัสอื่น');el.value=FL.steps[i].id;return}const o=FL.steps[i].id;FL.steps.forEach(x=>{if(x.at&&x.at.after==o)x.at.after=v});FL.steps[i].id=v;drawFlow()}
+function stepEn(i,b){if(b)delete FL.steps[i].enabled;else FL.steps[i].enabled=false;drawFlow()}
+function chType(i,t){const s=FL.steps[i],def=JSON.stringify(STYPES[s.type]&&STYPES[s.type].params),cur=JSON.stringify(s.params||{});if(def!=cur&&!confirm('เปลี่ยนชนิดแอ็กชันจะรีเซ็ตค่าที่ตั้งไว้เป็นค่าเริ่มต้นของชนิดใหม่ — ทำต่อไหม?')){drawFlow();return}s.type=t;s.params=JSON.parse(JSON.stringify(STYPES[t].params));drawFlow()}
+function setTrig(i,k,v){const g=trig(FL.steps[i].at);g[k]=v;if(k=='k'&&v=='after'&&!g.ref)g.ref=FL.steps[Math.max(0,i-1)].id;FL.steps[i].at=g.k=='after'?{after:g.ref,offset:g.v}:g.k=='end'?{end:g.v}:{T:g.v};drawFlow()}
+function setParams(i,el){try{const p=JSON.parse(el.value);if(!p||typeof p!='object'||Array.isArray(p))throw new Error('ต้องเป็นออบเจ็กต์ { }');FL.steps[i].params=p;drawFlow()}catch(e){el.style.borderColor='#c0392b';out('flout','JSON ไม่ถูกต้องที่แอ็กชันที่ '+(i+1)+': '+e.message)}}
+function mv(i,d){const j=i+d;if(j<0||j>=FL.steps.length)return;[FL.steps[i],FL.steps[j]]=[FL.steps[j],FL.steps[i]];drawFlow()}
+function newId(base){let n=1;while(FL.steps.some(s=>s.id==base+n))n++;return base+n}
+function dupStep(i){const s=JSON.parse(JSON.stringify(FL.steps[i]));s.id=newId(s.type+'_');FL.steps.splice(i+1,0,s);drawFlow()}
+function delStep(i){const id=FL.steps[i].id,dep=FL.steps.filter(x=>x.at&&x.at.after==id).map(x=>x.id);if(!confirm('ลบแอ็กชัน “'+id+'” ?'+(dep.length?'\n\nมีแอ็กชันที่ต่อจากอันนี้: '+dep.join(', ')+' (ต้องแก้เวลาของมันหลังลบ)':'')))return;FL.steps.splice(i,1);drawFlow()}
+function addStep(){if(FL.engine=='builtin'){if(confirm('แม่แบบ rerun แก้ไม่ได้ (ป้องกันไลฟ์จริง)\nทำสำเนาเพื่อแก้ไขไหม?'))dupFlow();return}const t=$('fl_add').value;
+ const last=FL.steps[FL.steps.length-1];FL.steps.push({id:newId(t+'_'),type:t,at:last?{after:last.id,offset:0}:{T:0},params:JSON.parse(JSON.stringify(STYPES[t].params))});drawFlow();const c=$('stp_'+(FL.steps.length-1));if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}
+function curFlow(){const t=Object.assign({},FL);delete t.validation;delete t.draft;t.title=$('fl_title').value;return t}
+function showVal(v){if(!v)return;$('flout').innerHTML=((v.errors||[]).length?'<b class="miss">ผิดพลาด (ยังบันทึกไม่ได้):</b>\n'+v.errors.map(esc).join('\n'):'<b class="ok">✓ ผ่านการตรวจ</b>')+(v.warnings&&v.warnings.length?'\n<b>คำเตือน:</b>\n'+v.warnings.map(esc).join('\n'):'')+(v.timeline?'\n<b>เวลาโดยประมาณ (วิดีโอ 1 ชม.):</b>\n'+Object.entries(v.timeline).map(([k,t])=>k+'  '+(t==null?'—':(t>=0?'T+':'T')+t+' วิ')).join('\n'):'')}
+function valFlow(){return fetch('/stream-templates/validate',{method:'POST',headers:H,body:JSON.stringify(curFlow())}).then(r=>r.json()).then(j=>{showVal(j);return j})}
+function saveFlow(){if(FL.engine=='builtin'){if(confirm('แม่แบบ rerun แก้ไม่ได้ (ป้องกันไลฟ์จริง)\n\nต้องการทำสำเนาเพื่อแก้ไขไหม?'))dupFlow();return}
+ if(FL.draft){saveFlowAs(FL.name);return}
+ valFlow().then(v=>{if((v.errors||[]).length){alert('ยังบันทึกไม่ได้ — มีข้อผิดพลาด '+v.errors.length+' รายการ (ดูด้านล่างปุ่ม)');return}
+  if(!confirm('บันทึกทับแม่แบบ “'+FL.name+'” ?\n(ระบบเก็บสำรองฉบับเดิมไว้ให้อัตโนมัติ)'))return;
+  fetch('/stream-templates',{method:'POST',headers:H,body:JSON.stringify(curFlow())}).then(r=>r.json()).then(j=>{showVal(j.validation||j);if(j.saved){$('flout').innerHTML='<b class="ok">บันทึกแล้ว ✓</b>\n'+$('flout').innerHTML;loadTplList()}})})}
+function saveFlowAs(pre){const n=(prompt('ชื่อแม่แบบใหม่ (A-Z a-z 0-9 _ - ไม่เกิน 40 ตัว)',typeof pre=='string'?pre:FL.name+'_new')||'').trim();if(!n)return;
+ if(!/^[A-Za-z0-9_\-]{1,40}$/.test(n)){alert('ชื่อใช้ได้เฉพาะ A-Z a-z 0-9 _ - ไม่เกิน 40 ตัว');return}
+ const t=curFlow();t.name=n;t.engine='flow';t.create_only=true;
+ fetch('/stream-templates',{method:'POST',headers:H,body:JSON.stringify(t)}).then(r=>r.json().then(j=>({s:r.status,j}))).then(({s,j})=>{if(s==409){alert((j.errors||[])[0]||'ชื่อซ้ำ');return}showVal(j.validation||j);if(j.saved)loadFlow(n)})}
+function dupFlow(){const n=(prompt('ชื่อแม่แบบใหม่ (A-Z a-z 0-9 _ - ไม่เกิน 40 ตัว)',FL.name+'_copy')||'').trim();if(!n)return;
+ if(!/^[A-Za-z0-9_\-]{1,40}$/.test(n)){alert('ชื่อใช้ได้เฉพาะ A-Z a-z 0-9 _ - ไม่เกิน 40 ตัว');return}
+ fetch('/stream-templates/duplicate',{method:'POST',headers:H,body:JSON.stringify({name:FL.name,new_name:n})}).then(r=>r.json().then(j=>({s:r.status,j}))).then(({s,j})=>{if(s==409){alert((j.errors||[])[0]||'ชื่อซ้ำ');return}out('flout',j.saved?'ทำสำเนาแล้ว ✓ แก้ไขได้เลย':j);loadFlow(n)})}
+function newFlow(){const n=(prompt('ชื่อแม่แบบใหม่ (A-Z a-z 0-9 _ - ไม่เกิน 40 ตัว)','my_live')||'').trim();if(!n)return;if(!/^[A-Za-z0-9_\-]{1,40}$/.test(n)||TPLS.some(x=>x.name==n)){alert('ชื่อไม่ถูกต้องหรือซ้ำกับที่มีอยู่');return}
+ FL={name:n,title:n,engine:'flow',steps:[],draft:true};$('fl_title').value=n;$('fl_engine').value='flow';drawFlow();$('flout').textContent=''}
+function delFlow(){if(FL.name=='rerun'||FL.engine=='builtin'){alert('ลบแม่แบบ rerun ไม่ได้ (เป็นแม่แบบตั้งต้นที่ระบบใช้จริง)');return}if(FL.draft){loadFlow('rerun');return}
+ get('/schedules').then(s=>{const used=s.filter(x=>x.template==FL.name).map(x=>x.id);if(used.length&&!confirm('แม่แบบนี้ถูกใช้ในตาราง: '+used.join(', ')+'\nลบแล้วตารางเหล่านั้นจะรันไม่ได้ — ลบต่อไหม?'))return;
+  if(confirm('ลบแม่แบบ “'+FL.name+'” ?\n(ระบบเก็บไฟล์สำรองชื่อ .deleted ไว้ให้)'))fetch('/stream-templates?name='+encodeURIComponent(FL.name),{method:'DELETE',headers:H}).then(()=>loadFlow('rerun'))})}
+function drawGuide(){const g={};Object.entries(STYPES).forEach(([k,v])=>(g[v.group]=g[v.group]||[]).push([k,v]));
+ $('fl_guide').innerHTML='<table><tr><th>แอ็กชัน</th><th>ทำอะไร</th><th>ค่าที่ตั้งได้</th></tr>'+Object.entries(g).map(([n,a])=>`<tr class="grp"><td colspan="3">${esc(n)}</td></tr>`+a.map(([k,v])=>`<tr><td><b>${esc(v.th)}</b><div class="small"><code>${esc(k)}</code></div></td><td>${esc(v.desc||'')}</td><td class="small">${(v.fields||[]).map(f=>esc(f.label)+(f.required?'*':'')).join('<br>')||'—'}</td></tr>`).join('')).join('')+'</table>'}
+// ---------- ตารางไลฟ์ ----------
+const WD=['จ','อ','พ','พฤ','ศ','ส','อา'];let SCH=[],SVX=[],SCH_VARS=[];
+const SV_TEXTS=[['title','ชื่อเรื่อง','input','title'],['description','คำอธิบาย','textarea','description'],['scroll_text','ข้อความวิ่ง OBS','textarea','scroll_text'],['cover_text','ข้อความบนปก','input','cover_text'],['share_text','ข้อความแชร์','textarea','share']];
+const SV_STD=['tape_code','title','description','scroll_text','cover_text','share_text','cover','video','play_limit_s','restore_obs'];
+const FLOW_BUILTIN=['code','date','start','title','description','scroll_text','video','cover','tape_code','cover_text'];
+function svInit(){$('sv_texts').innerHTML=SV_TEXTS.map(([k,l,t,f])=>`<div class="fld"><label>${l} (ว่าง = ใช้ค่าจากแม่แบบ)</label> <select class="insv tb" data-ctx="sch" data-for="sv_${k}" data-field="${f}"></select>${t=='input'?`<input id="sv_${k}" oninput="schChk()">`:`<textarea id="sv_${k}" rows="2" oninput="schChk()"></textarea>`}<div class="warn" id="w_sv_${k}"></div></div>`).join('')}
+function svExtraKeys(){return SVX.map(x=>x.k).filter(Boolean)}
+function svKeyOpts(cur){const l=[...new Set([...SCH_VARS,...(cur?[cur]:[])])];return '<option value="">— เลือกชื่อค่า —</option>'+l.map(k=>opt(k,k,k==cur)).join('')+'<option value="__x">＋ ชื่ออื่น…</option>'}
+function svXDraw(){$('sv_extra').innerHTML=SVX.map((x,i)=>`<tr><td><select onchange="svXKey(${i},this)">${svKeyOpts(x.k)}</select></td><td><input value="${qa(x.v)}" onchange="SVX[${i}].v=this.value"></td><td><button class="b d" onclick="SVX.splice(${i},1);svXDraw();refreshIns();schChk()">✕</button></td></tr>`).join('')||'<tr><td class="small">ยังไม่มีค่าเพิ่มเติม</td></tr>'}
+function svXKey(i,s){if(s.value=='__x'){const n=(prompt('ชื่อค่า (a-z และ _ เท่านั้น เช่น guest_name)')||'').trim();if(!n){svXDraw();return}if(!/^[a-z_]+$/.test(n)){alert('ชื่อค่าใช้ได้เฉพาะตัวอักษร a-z และ _ (ไม่มีตัวเลข/ช่องว่าง) เพราะตัวแปรในข้อความต้องเขียนเป็น {ชื่อ}');svXDraw();return}if(SV_STD.includes(n)||FLOW_BUILTIN.includes(n)){alert('ชื่อนี้เป็นค่ามาตรฐานอยู่แล้ว ใช้ช่องด้านบน');svXDraw();return}SVX[i].k=n}else SVX[i].k=s.value;svXDraw();refreshIns();schChk()}
+function svXAdd(){SVX.push({k:'',v:''});svXDraw()}
+function schTpl(){const n=$('s_template').value,t=TPLS.find(x=>x.name==n),rerun=!!t&&t.engine=='builtin';
+ $('s_tplhint').textContent=rerun?'แม่แบบ RERUN: ต้องเลือกรหัสเทป · ข้อความที่พิมพ์เองในตารางจะไม่แทนตัวแปร (เว้นว่างเพื่อใช้แม่แบบข้อความมาตรฐาน)':'แม่แบบไลฟ์ทั่วไป: ข้อความแทนตัวแปรได้ เช่น {date}';
+ $('sv_tapereq').textContent=rerun?'(จำเป็น)':'(ไม่บังคับ)';$('sv_extra_box').style.display=rerun?'none':'';
+ const p=rerun||!n?Promise.resolve([]):get('/stream-templates/'+n).then(d=>[...new Set([...JSON.stringify((d.steps||[]).map(s=>s.params||{})).matchAll(/\{([a-z_]+)\}/g)].map(m=>m[1]))].filter(k=>!FLOW_BUILTIN.includes(k)));
+ return p.then(l=>{SCH_VARS=l;svXDraw();refreshIns();schChk()})}
+function schChk(){if(!VD)return[];const rerun=isRerunTpl('s_template'),ex=svExtraKeys(),all=[];
+ const id=$('s_id').value.trim();$('w_sid').textContent=id&&!/^[A-Za-z0-9_]{1,16}$/.test(id)?'รหัสใช้ได้เฉพาะ A-Z a-z 0-9 _ ไม่เกิน 16 ตัว (ไม่มีช่องว่าง/ภาษาไทย)':'';if($('w_sid').textContent)all.push($('w_sid').textContent);
+ SV_TEXTS.forEach(([k,l,t,f])=>{const m=varWarn(f,$('sv_'+k).value,rerun,true,ex);$('w_sv_'+k).innerHTML=m.map(esc).join('<br>');all.push(...m)});return all}
+function schTape(s){if(!tapeChg(s))return;mediaFill(s.value,'sv_video_sel','sv_cover_sel');schChk()}
+function svSet(v){SVX=Object.entries(v).filter(([k,x])=>!SV_STD.includes(k)&&typeof x!='object').map(([k,x])=>({k,v:String(x)}));
+ SV_TEXTS.forEach(([k])=>$('sv_'+k).value=v[k]??'');['cover','video'].forEach(k=>$('sv_'+k).value=v[k]??'');$('sv_play_limit_s').value=v.play_limit_s??'';
+ const r=v.restore_obs;$('sv_restore_obs').value=(r===undefined||r==='')?'':((r===true||+r==1)?'1':'0');setSel('sv_tape_code',v.tape_code||'');$('sv_tape_q').value='';
+ mediaFill(v.tape_code,'sv_video_sel','sv_cover_sel',v.video,v.cover);svXDraw()}
+function svCollect(){const v={};['title','description','scroll_text','cover_text','share_text','cover','video'].forEach(k=>{const t=$('sv_'+k).value;if(t.trim())v[k]=t});
+ const tc=$('sv_tape_code').value;if(tc&&tc!='__x')v.tape_code=tc;const p=$('sv_play_limit_s').value;if(p!==''&&+p>0)v.play_limit_s=+p;const r=$('sv_restore_obs').value;if(r!=='')v.restore_obs=+r;
+ SVX.forEach(x=>{if(x.k&&x.v!=='')v[x.k]=x.v});return v}
+function svToJson(){$('s_values').value=JSON.stringify(svCollect(),null,1)}
+function svFromJson(){try{svSet(JSON.parse($('s_values').value||'{}'));schTpl()}catch(e){alert('JSON ไม่ถูกต้อง: '+e.message)}}
+function schRep(){const r=$('s_rep').value;$('s_days').style.display=r=='weekly'?'':'none';$('s_datebox').style.display=r?'none':''}
+function loadSch(){if(!$('s_d0'))$('s_days').innerHTML='วัน: '+WD.map((d,i)=>`<label style="margin-right:8px"><input type="checkbox" id="s_d${i}" style="width:auto"> ${d}</label>`).join('');
+ Promise.all([loadFO(),loadVD(),loadTplList()]).then(()=>Promise.all([get('/schedules'),get('/runs?days=14')])).then(([s,runs])=>{SCH=s;const cur=$('s_pick').value;
+ $('s_pick').innerHTML='<option value="">(สร้างตารางใหม่)</option>'+s.map(x=>opt(x.id,x.id+' — '+(x.name||''))).join('');$('s_pick').value=s.some(x=>x.id==cur)?cur:'';
+ $('schtbl').innerHTML='<tr><th>รหัส</th><th>ชื่อ</th><th>แม่แบบ</th><th>เวลา</th><th>ทำซ้ำ</th><th>สถานะ</th><th></th></tr>'+s.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.template)}</td><td>${esc(x.start)}</td><td>${x.repeat&&x.repeat.type?(x.repeat.type=='daily'?'ทุกวัน':'ทุก '+(x.repeat.days||[]).map(d=>WD[d]).join(' ')):'ครั้งเดียว '+esc(x.date)}${x.from||x.until?'<div class="small">'+esc(x.from||'')+' → '+esc(x.until||'')+'</div>':''}</td><td>${x.enabled?'เปิดใช้':'ปิด'} · ${x.dry_run===false?'จริง':'ทดลอง'}</td><td><button class="b" onclick="schPick('${qa(x.id)}')">แก้ไข</button><button class="b d" onclick="delSch('${qa(x.id)}')">ลบ</button></td></tr>`).join('');
+ const t0=new Date();t0.setHours(0,0,0,0);const st=new Date(t0);st.setDate(st.getDate()-((st.getDay()+6)%7));let h=WD.map(d=>`<div class="hd">${d}</div>`).join('');
+ for(let i=0;i<21;i++){const d=new Date(st);d.setDate(st.getDate()+i);const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const rs=runs.filter(r=>r.date==iso);h+=`<div class="${+d==+t0?'today':''}"><b>${d.getDate()}/${d.getMonth()+1}</b><br>${rs.map(r=>`<span class="tag ${(r.template||'rerun')=='rerun'?'rr':''} ${r.dry_run=='0'?'':'dry'}" title="${esc(r.title||'')}">${esc(r.start)} ${esc(r.code)}${r.enabled=='1'?'':' (ปิด)'}</span>`).join('<br>')}</div>`}
+ $('cal').innerHTML=h;if(!$('s_id').value&&!$('s_name').value)schPick('')})}
+function schPick(id){const x=id?SCH.find(s=>s.id==id):{};if(id&&!x)return;$('s_pick').value=id||'';$('s_id').value=x.id||'';$('s_name').value=x.name||'';
+ $('s_template').value=x.template||(FO&&FO.default_template)||'rerun';setSel('s_start',x.start||'07:00');
+ $('s_rep').value=(x.repeat||{}).type||'';$('s_date').value=x.date||'';$('s_from').value=x.from||'';$('s_until').value=x.until||'';$('s_enabled').value=(x.enabled===false)?'0':'1';$('s_dry').value=x.dry_run===false?'0':'1';
+ WD.forEach((d,i)=>$('s_d'+i).checked=((x.repeat||{}).days||[]).includes(i));svSet(x.values||{});svToJson();schRep();schTpl()}
+function editSch(id){schPick(id)}
+function saveSch(){const w=schChk(),id=$('s_id').value.trim();if(!id){alert('กรุณาใส่รหัสตาราง');return}
+ if(!/^[A-Za-z0-9_]{1,16}$/.test(id)){alert('รหัสตารางใช้ได้เฉพาะ A-Z a-z 0-9 _ ไม่เกิน 16 ตัว');return}
+ const r=$('s_rep').value;if(!r&&!$('s_date').value){alert('ตารางครั้งเดียวต้องเลือกวันที่');return}
+ if(r=='weekly'&&!WD.some((d,i)=>$('s_d'+i).checked)){alert('เลือกวันในสัปดาห์อย่างน้อย 1 วัน');return}
+ const v=svCollect();if(isRerunTpl('s_template')&&!v.tape_code){alert('แม่แบบ RERUN ต้องเลือกรหัสเทป');return}
+ if(w.length&&!confirm('มีคำเตือน:\n• '+w.join('\n• ')+'\n\nบันทึกต่อไปไหม?'))return;
+ if(SCH.some(s=>s.id==id)&&$('s_pick').value!=id&&!confirm('มีตารางรหัส '+id+' อยู่แล้ว — บันทึกทับ?'))return;
+ const b={id,name:$('s_name').value,template:$('s_template').value,start:$('s_start').value,enabled:$('s_enabled').value=='1',dry_run:$('s_dry').value=='1',values:v};
+ if(r)b.repeat=r=='daily'?{type:'daily'}:{type:'weekly',days:WD.map((d,i)=>$('s_d'+i).checked?i:-1).filter(i=>i>=0)};else b.date=$('s_date').value;
+ if($('s_from').value)b.from=$('s_from').value;if($('s_until').value)b.until=$('s_until').value;
+ fetch('/schedules',{method:'POST',headers:H,body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{out('schout',j.ok?'บันทึกแล้ว ✓':j);svToJson();if(j.ok)$('s_pick').value=id;loadFO();loadSch()})}
+function delSch(id){if(confirm('ลบตาราง '+id+' ?'))fetch('/schedules?id='+encodeURIComponent(id),{method:'DELETE',headers:H}).then(()=>{$('s_pick').value='';loadSch()})}
+// ---------- แม่แบบข้อความ: คู่มือตัวแปร + จัดการรูปแบบ ----------
+let LG=null;const PM={field:'title',list:[],cur:null,timer:null};
+function pmInit(){$('pm_field').innerHTML=Object.entries(FTH).map(([k,v])=>opt(k,v)).join('');$('pm_field').value=PM.field}
+function openTpl(){Promise.all([loadFO(),loadVD()]).then(()=>{if(!$('lg_date').value){$('lg_date').value=VD.date;tapeInit('lg_tape',VD.tape_code);pmInit()}lgLoad();pmLoad();loadTpl();refreshIns()})}
+function lgLoad(){const d=$('lg_date').value,t=$('lg_tape').value=='__x'?'':$('lg_tape').value;return get('/text-templates/variables?date='+encodeURIComponent(d)+'&tape='+encodeURIComponent(t)).then(j=>{LG=j;
+ $('lg_help').innerHTML='<b>วิธีอ่านรหัสวันที่</b>'+j.help.map(x=>'<p>• '+esc(x)+'</p>').join('');
+ $('lg_code').innerHTML='ตัวอย่างจากวันที่ที่เลือก: <b>'+esc(j.date_code_example)+'</b> → ชื่อไลฟ์ขึ้นต้น <b>RERUN'+esc(j.code)+'</b> · เทปตัวอย่าง <b>'+esc(j.tape_code)+'</b> '+(j.tape_found?'':'<span class="warn">(ไม่พบในฐานข้อมูล)</span>');
+ const FS=a=>a.length?a.map(f=>FTH[f]).join(', '):'—';
+ $('lg_tbl').innerHTML='<tr><th>ตัวแปร</th><th>ความหมาย</th><th>ตัวอย่าง</th><th>ใช้ได้ในช่อง (แม่แบบ RERUN)</th><th>ไลฟ์ทั่วไป</th></tr>'+j.groups.map(g=>{const vs=j.variables.filter(v=>v.group==g.id);return vs.length?`<tr class="grp"><td colspan="5">${esc(g.label)}</td></tr>`+vs.map(v=>`<tr><td><code>{${v.name}}</code></td><td><b>${esc(v.label)}</b><div class="small">${esc(v.desc)}</div></td><td style="white-space:pre-wrap;max-width:20em">${esc(v.example)}</td><td class="small">${esc(FS(v.rerun_fields))}</td><td class="small">${esc(FS(v.generic_fields))}</td></tr>`).join(''):''}).join('');
+ pmRender();pmSet()})}
+function pmSet(){const t=$('lg_tape').value=='__x'?'':$('lg_tape').value,c=LG?LG.code:'',d=$('lg_date').value;const box=$('pm_set');box.innerHTML='';
+ ['title','description','share','scroll_text'].forEach(f=>{const req=(id)=>fetch('/text-templates/render',{method:'POST',headers:H,body:JSON.stringify({id,field:f,tape_code:t,code:c,date:d})}).then(r=>r.json());
+  req('builtin:'+f).then(j=>{const bv=(j.variables.find(v=>v.name=='body')||{}).value;return(f=='description'&&bv==='')?req('builtin:description_generated'):j}).then(j=>{const div=document.createElement('div');div.innerHTML=`<b>${esc(FTH[f])}</b> ${(j.rule_warnings||[]).length?'<span class="pill red">ผิดกฎ</span>':'<span class="pill green">✓ ตามกฎ</span>'}<pre class="tpprev">${esc(j.text)}</pre>`;div.dataset.f=f;box.appendChild(div);[...box.children].sort((a,b)=>['title','description','share','scroll_text'].indexOf(a.dataset.f)-['title','description','share','scroll_text'].indexOf(b.dataset.f)).forEach(x=>box.appendChild(x))})})}
+function pmLoad(){PM.field=$('pm_field').value||PM.field;return get('/text-templates?field='+PM.field).then(l=>{PM.list=l;
+ $('pm_tbl').innerHTML='<tr><th>ชื่อ</th><th>กฎ</th><th>ข้อความรูปแบบ</th><th></th></tr>'+l.map(x=>`<tr><td>${x.builtin?'★ ':''}${esc(x.name)}</td><td>${x.scope=='any'?'ไลฟ์อื่น':'RERUN'}</td><td><div class="small" style="white-space:pre-wrap;max-width:36em">${esc(x.text.slice(0,220))}</div></td><td style="white-space:nowrap"><button class="b" onclick="pmEdit('${qa(x.id)}')">แก้ไข</button><button class="b" onclick="pmDup('${qa(x.id)}')">ทำสำเนา</button>${x.builtin?'':`<button class="b" onclick="pmRen('${qa(x.id)}')">เปลี่ยนชื่อ</button><button class="b d" onclick="pmDel('${qa(x.id)}')">ลบ</button>`}</td></tr>`).join('')})}
+function pmEdit(id){PM.cur=PM.list.find(x=>x.id==id);if(!PM.cur)return;$('pm_edit').style.display='';$('pm_title').textContent=(PM.cur.builtin?'★ ':'')+PM.cur.name;$('pm_name').value=PM.cur.name;$('pm_name').disabled=!!PM.cur.builtin;$('pm_scope').value=PM.cur.scope||'rerun';$('pm_text').value=PM.cur.text;$('pm_ins').dataset.field=PM.field;$('pm_saved').textContent='';refreshIns();pmRender();$('pm_edit').scrollIntoView({behavior:'smooth'})}
+function pmRender(){if($('pm_edit').style.display=='none')return;clearTimeout(PM.timer);PM.timer=setTimeout(()=>{const t=$('lg_tape').value=='__x'?'':$('lg_tape').value;
+ fetch('/text-templates/render',{method:'POST',headers:H,body:JSON.stringify({text:$('pm_text').value,field:PM.field,tape_code:t,code:LG?LG.code:'',date:$('lg_date').value,scope:$('pm_scope').value})}).then(r=>r.json()).then(j=>{
+ $('pm_prev').textContent=j.text||'';const m=[...(j.rule_warnings||[]),...(j.var_messages||[]),...((j.unfilled||[]).length?['ยังไม่มีค่า: {'+j.unfilled.join('} {')+'}']:[])];
+ $('pm_badge').innerHTML=m.length?'<span class="pill red">มีคำเตือน</span>':'<span class="pill green">✓ ตามกฎ</span>';$('pm_warn').innerHTML=m.map(esc).join('<br>')})},200)}
+function pmErr(j){return(j.errors||[j.error||'ผิดพลาด']).join('\n')}
+function pmNew(){const n=(prompt('ชื่อรูปแบบใหม่ของช่อง “'+FTH[PM.field]+'”')||'').trim();if(!n)return;const base=PM.list[0]?PM.list[0].text:'RERUN{code} {topic}';
+ fetch('/text-templates',{method:'POST',headers:H,body:JSON.stringify({field:PM.field,name:n,text:base,scope:'rerun'})}).then(r=>r.json()).then(j=>{if(!j.ok){alert(pmErr(j));return}pmLoad().then(()=>pmEdit(j.id))})}
+function pmDup(id){const s=PM.list.find(x=>x.id==id);const n=(prompt('ชื่อสำเนา',(s.name||'')+' (สำเนา)')||'').trim();if(!n)return;
+ fetch('/text-templates/duplicate',{method:'POST',headers:H,body:JSON.stringify({id,name:n})}).then(r=>r.json()).then(j=>{if(!j.ok){alert(pmErr(j));return}pmLoad().then(()=>pmEdit(j.id))})}
+function pmRen(id){const s=PM.list.find(x=>x.id==id);const n=(prompt('ชื่อใหม่',s.name)||'').trim();if(!n||n==s.name)return;
+ fetch('/text-templates/rename',{method:'POST',headers:H,body:JSON.stringify({id,name:n})}).then(r=>r.json()).then(j=>{if(!j.ok){alert(pmErr(j));return}pmLoad()})}
+function pmDel(id){const s=PM.list.find(x=>x.id==id);if(!s||s.builtin){alert('แม่แบบมาตรฐาน (★) ลบไม่ได้');return}if(!confirm('ลบรูปแบบ “'+s.name+'” ?\n(ลบแล้วกู้คืนไม่ได้)'))return;
+ fetch('/text-templates?id='+encodeURIComponent(id),{method:'DELETE',headers:H}).then(r=>r.json()).then(j=>{if(PM.cur&&PM.cur.id==id)$('pm_edit').style.display='none';pmLoad()})}
+function pmSave(asNew){const b={field:PM.field,text:$('pm_text').value,name:$('pm_name').value.trim(),scope:$('pm_scope').value};
+ if(asNew){const n=(prompt('ชื่อรูปแบบใหม่',(b.name||'')+' (ใหม่)')||'').trim();if(!n)return;b.name=n}
+ else if(PM.cur){if(PM.cur.builtin&&!confirm('นี่คือแม่แบบมาตรฐาน ★ ที่ระบบใช้จริงในการไลฟ์ครั้งต่อไป\nแก้ไขแล้วบันทึกทับ (ระบบสำรองไฟล์เดิมให้) — ยืนยัน?'))return;b.id=PM.cur.id}
+ fetch('/text-templates',{method:'POST',headers:H,body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{if(!j.ok){$('pm_saved').innerHTML='<span class="warn">ไม่บันทึก: '+esc(pmErr(j))+'</span>';return}
+  $('pm_saved').textContent='บันทึกแล้ว ✓'+((j.warnings||[]).length?' (คำเตือน: '+j.warnings.join('; ')+')':'');pmLoad().then(()=>{pmEdit(j.id);$('pm_saved').textContent='บันทึกแล้ว ✓';pmSet()})})}
+const PATKEYS=['title','description','description_generated','scroll_text','share','cover_text'];
+const ADV_TH={desc_footer:'ท้ายคำอธิบาย (ลิงก์ Facebook/YouTube) — ใช้เป็นตัวแปร {desc_footer}',desc_extra:'ข้อความต่อท้ายคำอธิบายทุกคืน (เช่น ลิงก์ YouTube ช่องที่สอง เมื่อผู้ใช้อนุมัติ)',missing_link:'ข้อความแทนลิงก์ที่ยังไม่มา',fixes:'คู่คำแก้คำผิด [[คำเดิม,คำใหม่],…] ใช้กับเนื้อหาจากฐานข้อมูล'};
+let TPL={};function loadTpl(){get('/templates').then(t=>{TPL=t;$('tplbox').innerHTML=Object.keys(t).filter(k=>!PATKEYS.includes(k)).map(k=>`<label>${esc(k)} — ${esc(ADV_TH[k]||'')}</label><textarea rows="${k=='fixes'?2:4}" id="t_${k}">${esc(typeof t[k]=='string'?t[k]:JSON.stringify(t[k]))}</textarea>`).join('')})}
+function saveTpl(){const b={};try{Object.keys(TPL).filter(k=>!PATKEYS.includes(k)).forEach(k=>{const v=$('t_'+k).value;b[k]=typeof TPL[k]=='string'?v:JSON.parse(v)})}catch(e){$('tplout').textContent='รูปแบบ JSON ไม่ถูกต้อง: '+e.message;return}
+ fetch('/templates',{method:'POST',headers:H,body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{$('tplout').textContent=j.ok?'บันทึกแล้ว ✓':JSON.stringify(j);if(j.ok){loadTpl();lgLoad()}})}
+// ---------- scenes ----------
+let SCN={},SC=null,SCOLD='';const SKEYS={image:{file:'{cover}'},text:{text:'{scroll_text}',font_size:48,color:'#FFFFFF'},media:{local_file:'{video}',restart_on_activate:true,looping:false},browser:{url:'https://',width:1920,height:1080}};
+function loadScenes(pick){get('/obs/profiles').then(j=>$('scnprof').textContent='OBS ที่ใช้: '+(j.active||'ค่าเริ่มต้น')+(j.active&&j.profiles[j.active]?' ('+j.profiles[j.active].host+', ไฟล์บน '+(j.profiles[j.active].path_host||'เครื่องนี้')+')':''));
+ get('/scenes').then(s=>{SCN=s;$('scnlist').innerHTML=Object.keys(s).map(n=>`<button class="b ${SC&&SC.name==n?'p':''}" onclick="pickScene('${esc(n).replace(/'/g,"\\'")}')">${esc(n)} <span class="small">(${s[n].sources.length})</span></button>`).join('');pickScene(pick||(SC&&SCN[SC.name]?SC.name:Object.keys(s)[0]))})}
+function pickScene(n){if(!n||!SCN[n])return;SC=JSON.parse(JSON.stringify(SCN[n]));SCOLD=n;$('sc_name').value=SC.name;$('sc_note').value=SC.note||'';drawScene()}
+function newScene(){SC={name:'ฉากใหม่',note:'',sources:[{name:'Image 2',kind:'image',settings:{file:'{cover}'}}]};SCOLD='';$('sc_name').value=SC.name;$('sc_note').value='';drawScene()}
+function drawScene(){$('sctbl').innerHTML='<tr><th>ชื่อแหล่ง</th><th>ชนิด</th><th>ค่าหลัก (JSON)</th><th>ตำแหน่ง/ขนาด (JSON, ว่างได้)</th><th></th></tr>'+SC.sources.map((x,i)=>`<tr>
+ <td><input value="${esc(x.name)}" onchange="SC.sources[${i}].name=this.value"></td>
+ <td><select onchange="SC.sources[${i}].kind=this.value;SC.sources[${i}].settings=JSON.parse(JSON.stringify(SKEYS[this.value]));drawScene()">${['image','text','media','browser'].map(k=>`<option value="${k}" ${k==x.kind?'selected':''}>${{image:'รูปภาพ',text:'ข้อความ (GDI+/FreeType)',media:'วิดีโอ/สื่อ',browser:'เว็บ (browser)'}[k]}</option>`).join('')}</select></td>
+ <td><textarea rows="2" onchange="try{SC.sources[${i}].settings=JSON.parse(this.value)}catch(e){alert(e.message)}">${esc(JSON.stringify(x.settings||{}))}</textarea></td>
+ <td><textarea rows="2" onchange="try{SC.sources[${i}].transform=this.value.trim()?JSON.parse(this.value):undefined}catch(e){alert(e.message)}">${x.transform?esc(JSON.stringify(x.transform)):''}</textarea></td>
+ <td style="white-space:nowrap"><button class="b" onclick="smv(${i},-1)">▲</button><button class="b" onclick="smv(${i},1)">▼</button><button class="b d" onclick="SC.sources.splice(${i},1);drawScene()">✕</button></td></tr>`).join('')}
+function smv(i,d){const j=i+d;if(j<0||j>=SC.sources.length)return;[SC.sources[i],SC.sources[j]]=[SC.sources[j],SC.sources[i]];drawScene()}
+function addSrc(){SC.sources.push({name:'Text '+(SC.sources.length+1),kind:'text',settings:JSON.parse(JSON.stringify(SKEYS.text))});drawScene()}
+function curScene(){SC.name=$('sc_name').value.trim();SC.note=$('sc_note').value;return SC}
+function saveScene(){fetch('/scenes',{method:'POST',headers:H,body:JSON.stringify({scene:curScene(),old_name:SCOLD})}).then(r=>r.json()).then(j=>{out('scnout',j);if(j.ok)loadScenes(SC.name)})}
+function dupScene(){const n=prompt('ชื่อฉากใหม่',SC.name+' 2');if(n)fetch('/scenes/duplicate',{method:'POST',headers:H,body:JSON.stringify({name:SCOLD,new_name:n})}).then(r=>r.json()).then(j=>{out('scnout',j);loadScenes(n)})}
+function delScene(){if(confirm('ลบฉาก '+SCOLD+' ออกจากรายการในโปรแกรม? (ไม่ลบใน OBS)'))fetch('/scenes?name='+encodeURIComponent(SCOLD),{method:'DELETE',headers:H}).then(r=>r.json()).then(j=>{out('scnout',j);SC=null;loadScenes()})}
+function applyScene(real){if(real&&!confirm('ส่งฉาก "'+SCOLD+'" ไปสร้าง/อัปเดตใน OBS จริง?'))return;$('scnout').textContent='กำลังส่ง…';
+ fetch('/scenes/apply',{method:'POST',headers:H,body:JSON.stringify({name:SCOLD,real:real})}).then(r=>r.json()).then(j=>{$('scnout').textContent=(j.dry?'[ทดลอง — ไม่ได้ส่งจริง] ':'[ส่งจริง] ')+'OBS: '+(j.obs_kind||'')+(j.note?' · '+j.note:'')+'\n'+(j.requests||[]).map(r=>(r.dry?'would ':'')+r.request+' '+JSON.stringify(r.data)+(r.error?'  ✗ '+r.error:'')).join('\n')+(j.error?'\n✗ '+j.error:'')})}
+// ---------- startup settings ----------
+function loadStartup(){loadTplList().then(()=>get('/config')).then(c=>{const s=c.startup||{};$('su_tpl').value=s.default_template||'rerun';$('su_arm').value=s.auto_arm_on_start===false?'0':'1';$('su_plan').value=s.auto_schedule_from_plan===false?'0':'1'})}
+function saveStartup(){fetch('/config',{method:'POST',headers:H,body:JSON.stringify({startup:{default_template:$('su_tpl').value,auto_arm_on_start:$('su_arm').value=='1',auto_schedule_from_plan:$('su_plan').value=='1'}})}).then(r=>r.json()).then(j=>$('suout').textContent=j.ok?'บันทึกแล้ว ✓ (มีผลครั้งถัดไปที่เปิดโปรแกรม / โหลดคืนถัดไป)':JSON.stringify(j))}
+function initForms(){timeInit('f_start',FO.starts,'20:55');tapeInit('f_tape_code','');mediaFill('','f_video_sel','f_cover_sel');
+ timeInit('s_start',[...new Set(['07:00','12:00','18:00','20:25','20:55',...FO.starts])],'07:00');tapeInit('sv_tape_code','');svInit();$('s_template').value=FO.default_template||'rerun';refreshIns();planChk()}
+Promise.all([loadFO(),loadVD(),loadAO(),loadTplList()]).then(initForms);
+
+// ---------- v3.5: Restream accounts + live channel status
+function dur(s){if(s==null)return '-';s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+' ชม. ':'')+m+' นาที '+(s%60)+' วิ'}
+function v(x,u){return (x==null||x==='')?'-':x+(u||'')}
+let rspT=null;
+function rspLoad(){if(document.hidden||!$('live').classList.contains('on'))return;get('/restream/status').then(p=>{
+ if(p.error){$('rsp_src').textContent=p.error_th||p.error;return}
+ const ig=p.ingest||{},s=p.sources||{};
+ $('rsp_acc').textContent='— บัญชี: '+(p.account.label||'')+(p.account.username?' ('+p.account.username+')':'');
+ const wsT={connected:'เชื่อมต่อสตรีมมิ่งอัปเดตแล้ว',connecting:'กำลังเชื่อมต่อสตรีมมิ่งอัปเดต…',error:'สตรีมมิ่งอัปเดตไม่พร้อม ('+(s.ws_error||'')+') — แสดงเฉพาะข้อมูล REST'}[s.ws]||'';
+ const re=Object.values(s.rest_errors||{});
+ $('rsp_src').innerHTML=esc(wsT)+(re.length?' · <span class="warn">REST: '+esc(re[0])+'</span>':'')+' · อัปเดต '+esc((p.at||'').slice(11,19));
+ const ist={receiving:'กำลังรับสัญญาณ',stale:'ข้อมูลเก่า',none:'ไม่พบสัญญาณเข้า'}[ig.state]||'-';
+ $('rsp_ingest').innerHTML=[['สัญญาณเข้า (ingest)',ist],['บิตเรต',v(ig.bitrate_kbps,' kbps')],['เฟรมเรต',v(ig.fps,' fps')],['ความละเอียด',v(ig.resolution)],['โคเดก',(ig.codec_video||ig.codec_audio)?v(ig.codec_video)+' / '+v(ig.codec_audio):'-'],['ออนแอร์มาแล้ว',dur(ig.uptime_s!=null?ig.uptime_s:(p.event&&p.event.uptime_s))],['อีเวนต์',p.event?esc(p.event.title||'-'):'-']].map(x=>'<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+ $('rsp_tbl').innerHTML='<tr><th>บทบาท</th><th>ช่อง</th><th>แพลตฟอร์ม</th><th>เปิด/ปิด</th><th>สถานะ</th><th>บิตเรตออก</th><th>ผู้ชม</th><th>ลิงก์ดู</th></tr>'+(p.channels||[]).map(r=>'<tr><td>'+(r.role_th?esc(r.role_th):'<span class="small">ไม่ได้จับคู่</span>')+'</td><td>'+esc(v(r.name))+' <span class="small">#'+r.id+'</span></td><td>'+esc(v(r.platform))+'</td><td>'+(r.enabled===true?'<b class="ok">เปิด</b>':r.enabled===false?'ปิด':'-')+'</td><td>'+(r.state?'<span class="st '+r.state+'">'+esc(r.state_th)+'</span>':'-')+'</td><td>'+v(r.out_bitrate_kbps,' kbps')+'</td><td>'+v(r.viewers)+'</td><td>'+(r.watch_url?'<a href="'+esc(r.watch_url)+'" target="_blank" rel="noopener">เปิดดู</a>':'-')+'</td></tr>').join('');
+ }).catch(()=>{})}
+function rspStart(){if(!rspT){rspLoad();rspT=setInterval(rspLoad,5000)}}
+let RS={};
+function rsLoad(){get('/restream/settings').then(j=>{RS=j;if(!$('rs_ru').value||$('rs_ru').dataset.auto!='0'){$('rs_ru').value=j.redirect_uri_suggested}
+ const a=j.accounts.find(x=>x.active);$('rs_active').innerHTML='บัญชีที่ใช้งานอยู่ (★): <b>'+esc(a?a.label:'-')+'</b>'+(a&&a.username?' · '+esc(a.username):'')+' · ที่เก็บความลับ: <code>restream_accounts/&lt;id&gt;/</code> (โฟลเดอร์ 0700, ไฟล์ 0600) — บัญชีเดิมยังอยู่ที่เดิม ไม่ถูกย้ายหรือแก้';
+ $('rs_tbl').innerHTML='<tr><th></th><th>ชื่อบัญชี</th><th>ผู้ใช้ Restream</th><th>Client ID (ปิดบัง)</th><th>Show</th><th>ช่องที่จับคู่</th><th>โทเคน</th><th>จัดการ</th></tr>'+j.accounts.map(x=>{
+  const t=x.token&&x.token.access_remaining_s!=null?(x.token.access_remaining_s>0?'ใช้ได้อีก '+Math.round(x.token.access_remaining_s/60)+' นาที':'access หมดอายุ (ต่ออายุเองเมื่อใช้)')+' · fp '+esc(x.token.access_fp):(x.connected?'-':'<span class="warn">ยังไม่เชื่อมต่อ</span>');
+  const ch=Object.entries(x.channels||{}).map(([r,c])=>esc((j.roles[r]||r))+' #'+c).join('<br>')||'-';
+  const id=esc(x.id),leg=x.kind=='legacy';
+  return '<tr class="'+(x.active?'act':'')+'"><td>'+(x.active?'★':'')+'</td><td><b>'+esc(x.label)+'</b><br><span class="small">'+(leg?'บัญชีเดิม · แก้ที่ config.json':id)+'</span></td><td>'+esc(x.username||'-')+'</td><td>'+esc(x.client_id_masked||'-')+'<br><span class="small">fp '+esc(x.client_id_fp||'-')+' · secret '+(x.client_secret_set?'ตั้งแล้ว ('+esc(x.client_secret_fp)+')':'ยังไม่ตั้ง')+'</span></td><td class="small">'+esc(x.show_id||'-')+'<br>'+esc(x.show_title||'')+'</td><td class="small">'+ch+'</td><td class="small">'+t+'</td><td>'+
+   (x.active?'':'<button class="b p" onclick="rsActivate(\''+id+'\')">ใช้บัญชีนี้</button>')+
+   (leg?'':'<button class="b" onclick="rsConnect(\''+id+'\')">'+(x.connected?'เชื่อมต่อใหม่':'เชื่อมต่อบัญชี Restream')+'</button>')+
+   '<button class="b" onclick="rsMap(\''+id+'\')">'+(leg?'ดู show/ช่อง':'ตั้งค่า show/ช่อง')+'</button>'+
+   (leg||!x.connected?'':'<button class="b" onclick="rsRefresh(\''+id+'\')">ต่ออายุโทเคน</button>')+
+   (leg||x.active?'':'<button class="b d" onclick="rsDisc(\''+id+'\')">ถอดการเชื่อมต่อ</button><button class="b d" onclick="rsDel(\''+id+'\')">ลบบัญชี</button>')+'</td></tr>'}).join('')}).catch(()=>{})}
+function rsErr(j){if(j&&j.error){$('rs_msg').textContent=j.error_th||j.error;return true}$('rs_msg').textContent='';return false}
+function rsPost(u,b){return fetch(u,{method:'POST',headers:H,body:JSON.stringify(b)}).then(authOk).then(r=>r.json())}
+function rsCopy(){const t=$('rs_ru').value;navigator.clipboard.writeText(t).then(()=>{$('rs_addmsg').textContent='คัดลอกแล้ว ✓'},()=>{$('rs_ru').select();document.execCommand('copy')})}
+function rsAdd(){rsPost('/restream/accounts',{label:$('rs_label').value,client_id:$('rs_cid').value,client_secret:$('rs_sec').value,redirect_uri:$('rs_ru').value}).then(j=>{if(rsErr(j))return;$('rs_cid').value='';$('rs_sec').value='';$('rs_label').value='';$('rs_addmsg').textContent='เพิ่มแล้ว — กด "เชื่อมต่อบัญชี Restream" ที่แถวใหม่ (ลงทะเบียน Redirect URI ในแอป Restream ก่อน)';rsLoad()})}
+function rsConnect(id){const w=window.open('','_blank');rsPost('/restream/accounts/connect',{id:id,redirect_uri:$('rs_ru').value}).then(j=>{if(rsErr(j)){w&&w.close();return}if(w)w.location=j.url;else location=j.url;$('rs_msg').innerHTML='เปิดหน้า Restream เพื่อล็อกอินและกดอนุญาตแล้ว (Redirect URI: <code>'+esc(j.redirect_uri)+'</code>) — เสร็จแล้วกลับมากด รีเฟรช';setTimeout(rsLoad,15000)})}
+function rsActivate(id){const go=c=>rsPost('/restream/accounts/activate',{id:id,confirm:c}).then(j=>{if(j.error==='armed'&&confirm(j.error_th)){return go('SWITCH')}if(!rsErr(j)){rsLoad();rspLoad()}});if(confirm('สลับไปใช้บัญชีนี้? (โปรแกรมจะใช้ show/ช่องของบัญชีนี้ในไลฟ์ต่อไป)'))go()}
+function rsRefresh(id){rsPost('/restream/accounts/refresh',{id:id}).then(j=>{if(!rsErr(j))rsLoad()})}
+function rsDisc(id){if(confirm('ถอดการเชื่อมต่อ (ลบโทเคนของบัญชีนี้ เก็บ Client ID/Secret ไว้)?'))rsPost('/restream/accounts/disconnect',{id:id}).then(j=>{if(!rsErr(j))rsLoad()})}
+function rsDel(id){if(confirm('ลบบัญชีนี้ทั้งหมด รวม Client ID/Secret และโทเคนในเครื่องนี้? (ควรเพิกถอนแอปที่ Restream ด้วย)'))fetch('/restream/accounts?id='+encodeURIComponent(id),{method:'DELETE',headers:H}).then(authOk).then(r=>r.json()).then(j=>{if(!rsErr(j))rsLoad()})}
+let rsMapId=null;
+function rsMap(id){rsMapId=id;const a=RS.accounts.find(x=>x.id==id),leg=a.kind=='legacy';$('rs_mapcard').style.display='block';$('rs_maptitle').textContent=a.label;$('rs_mapmsg').textContent='';$('rs_maperr').textContent='กำลังดึงรายการจาก Restream…';
+ get('/restream/options?id='+encodeURIComponent(id)).then(o=>{const er=Object.values(o.errors||{});$('rs_maperr').innerHTML=er.length?'<span class="warn">ดึงบางส่วนไม่ได้: '+esc(er.join(' / '))+'</span>':'ดึงจาก Restream แล้ว: '+o.channels.length+' ช่อง, '+o.shows.length+' show'+(leg?' · บัญชีเดิม: ดูอย่างเดียว (ค่าอยู่ใน config.json)':'');
+  const cur=o.current||{};
+  $('rs_show').innerHTML='<option value="">— เลือก show —</option>'+o.shows.map(s=>'<option value="'+esc(s.show_id)+'"'+(s.show_id==cur.show_id?' selected':'')+'>'+esc(s.title||'(ไม่มีชื่อ)')+' · '+esc(s.show_id.slice(0,8))+(s.status?' · '+esc(s.status):'')+'</option>').join('');
+  const opts=c=>'<option value="">— ไม่ใช้ —</option>'+o.channels.map(x=>'<option value="'+x.id+'"'+(x.id==c?' selected':'')+'>'+esc(x.name||x.identifier||'')+' ('+esc(x.platform||'?')+') #'+x.id+(x.enabled?' · เปิด':'')+'</option>').join('');
+  const roles=Object.assign({},RS.roles);Object.keys(cur.channels||{}).forEach(r=>{if(!roles[r])roles[r]=r});
+  $('rs_maptbl').innerHTML='<tr><th>บทบาท</th><th>ช่อง ▾ (ดึงจาก Restream)</th></tr>'+Object.entries(roles).map(([r,t])=>'<tr><td>'+esc(t)+' <span class="small">'+esc(r)+'</span></td><td><select class="rsrole" data-role="'+esc(r)+'"'+(leg?' disabled':'')+'>'+opts((cur.channels||{})[r])+'</select></td></tr>').join('');
+  $('rs_show').disabled=leg;document.querySelector('#rs_mapcard .b.p').style.display=leg?'none':''}).catch(()=>{})}
+function rsSaveMap(){const ch={};document.querySelectorAll('.rsrole').forEach(s=>{if(s.value)ch[s.dataset.role]=+s.value});rsPost('/restream/accounts/mapping',{id:rsMapId,show_id:$('rs_show').value,channels:ch}).then(j=>{$('rs_mapmsg').textContent=j.error_th||(j.error?j.error:'บันทึกแล้ว ✓');if(!j.error)rsLoad()})}
+
+// ---------- v3.6: คิวแอ็กชัน (อ่านง่าย) / ตั้งค่าแอ็กชัน ----------
+let FQT=null;
+function flowMode(m){$('fl_queue').style.display=m=='queue'?'':'none';$('fl_edit').style.display=m=='edit'?'':'none';
+ if(m=='queue')loadQueue($('fq_sel').value||undefined);else loadFlow($('fq_sel').value||$('fl_sel').value||'rerun')}
+function loadQueue(name){const p=FQT?Promise.resolve():get('/stream-templates').then(l=>{FQT=l;$('fq_sel').innerHTML=l.map(x=>`<option value="${qa(x.name)}">${esc(x.name)} — ${esc(x.title)}</option>`).join('')});
+ return p.then(()=>get('/action-queue'+(name?'?name='+encodeURIComponent(name):''))).then(drawQueue).catch(e=>{if(e.message!='auth')$('fq_note').textContent='โหลดคิวไม่สำเร็จ'})}
+function fqSt(r){if(!r.enabled)return '<span class="small">ปิดอยู่</span>';if(r.status=='done')return '<span class="ok">✓ เสร็จแล้ว</span>'+(r.done_at?` <span class="small">${esc(String(r.done_at).slice(-8))}</span>`:'');
+ if(!r.status)return '<span class="small">รอ</span>';if(r.status=='pending')return '<span class="small">รอ</span>';return `<span class="warn">${esc(r.status)}</span>`}
+function drawQueue(q){$('fq_sel').value=q.name;$('fq_sub').textContent=q.title?'— '+q.title:'';
+ $('fq_note').innerHTML=(q.night?`คืน <b>${esc(q.night)}</b> เริ่ม <b>${esc(q.start_clock||'')}</b> — แสดงเวลานาฬิกาจริงและสถานะ`:'ยังไม่ได้โหลดคืนที่ใช้แม่แบบนี้ — แสดงเวลาเทียบ T เท่านั้น')+(q.rows.some(r=>r.after_media_end)?`<br>⏱ ${esc(q.media_end_note||'')}`:'');
+ const firstPending=q.rows.findIndex(r=>r.enabled&&r.status&&r.status!='done');
+ $('fq_tbl').innerHTML='<tr><th>#</th><th>เวลา</th><th>แอ็กชัน</th><th>ทำอะไร</th><th>สถานะ</th></tr>'+q.rows.map((r,i)=>`<tr class="${!r.enabled?'off':r.status=='done'?'dn':i==firstPending?'nx':''}"><td class="num">${i+1}</td><td class="tm">${esc(r.rel||'—')}${r.after_media_end?' <span title="เทียบเวลาวิดีโอจบ">⏱</span>':''}<small>${esc(r.clock||'')}</small></td>
+  <td><span class="ty">${esc(r.type_th)}</span><br><span class="tag2">${esc(r.group||'')}</span> <span class="small">${esc(r.id)}</span></td><td class="sm">${esc(r.summary||'')}${r.note?`<div class="small">📝 ${esc(r.note)}</div>`:''}</td><td class="stt">${fqSt(r)}</td></tr>`).join('')}
+setInterval(()=>{if($('flow').classList.contains('on')&&$('fl_queue').style.display!='none')loadQueue($('fq_sel').value||undefined)},5000);
+
+// ---------- v3.6: ตัวเลือกโฟลเดอร์ (คลิกเลือก) ----------
+let FP={kind:'local',id:'',path:'',parent:null,dirs:[],cb:null};
+function sj(m,u,b){return fetch(u,{method:m,headers:H,body:b==null?undefined:JSON.stringify(b)}).then(authOk).then(r=>r.json().then(j=>({s:r.status,j})))}
+const qe=encodeURIComponent;
+function fpOpen(i){const cur=(LOCS[i].path||'');let kind='local',id='',start='';
+ const m=cur.match(/^ssh:\/\/(ssh-[0-9a-f]{8})(\/.*)$/);if(m){kind='ssh';id=m[1];start=m[2]}else start=cur;
+ fpShow(kind,id,start,p=>{LOCS[i].path=p;drawLoc()},'เลือกโฟลเดอร์สำหรับแถวที่ '+(i+1))}
+const FP_HOME=$('fp').parentNode;
+function fpShow(kind,id,start,cb,title,opts){opts=opts||{};FP={kind,id,path:start||'',parent:null,dirs:[],cb,opts,files:[]};(opts.host?$(opts.host):FP_HOME).appendChild($('fp'));$('fp').style.display='';$('fp_okbtn').style.display=opts.file?'none':'';$('fp_title').textContent=title||'เลือกโฟลเดอร์';
+ $('fp').scrollIntoView({block:'nearest'});
+ if(kind=='local')sj('GET','/fs/roots').then(({j})=>{if(!FP.path&&j.roots&&j.roots[0])fpLoad(j.roots[0].path);$('fp_roots').innerHTML='<span class="small">ไปที่: </span>'+(j.roots||[]).map(r=>`<span class="fpr" onclick="fpGoPath('${qa(r.path).replace(/'/g,"&#39;")}')">${esc(r.label)}</span>`).join('')});
+ else $('fp_roots').innerHTML=`<span class="small">เครื่องปลายทาง (SSH) · </span><span class="fpr" onclick="fpGoPath('/')">/ ราก</span><span class="fpr" onclick="fpGoPath('')">โฮม</span>`;
+ if(kind!='local'||FP.path)fpLoad(FP.path)}
+function fpGoPath(p){fpLoad(p)}
+function fpLoad(p){$('fp_err').textContent='';const u=FP.kind=='local'?'/fs/list?files=1&fmax=500&path='+qe(p||''):'/ssh/list?files=1&fmax=500&id='+qe(FP.id)+'&path='+qe(p||'');
+ sj('GET',u).then(({s,j})=>{if(s!=200){$('fp_err').textContent=j.error_th||j.error||'เปิดโฟลเดอร์ไม่ได้';if(!FP.dirs.length&&p){fpLoad('')}return}
+  FP.path=j.path;FP.parent=j.parent;FP.dirs=j.dirs||[];$('fp_path').textContent=(FP.kind=='ssh'?'ssh://'+FP.id:'')+j.path;
+  $('fp_dirs').innerHTML=(FP.dirs.length?FP.dirs.map((d,i)=>`<div onclick="fpGo(${i})">📁 ${esc(d.name)}</div>`).join(''):'<div style="cursor:default;color:#888">(ไม่มีโฟลเดอร์ย่อย)</div>');
+  if(FP.opts&&FP.opts.file){const ex=FP.opts.file=='video'?/\.(mp4|mov|mkv|m4v)$/i:/\.(jpe?g|png)$/i;FP.files=(j.files||[]).filter(f=>ex.test(f.name));
+   $('fp_files').innerHTML=FP.files.length?'<b>คลิกไฟล์เพื่อเลือก:</b>'+FP.files.map((f,i)=>`<div class="fpfile" onclick="fpFile(${i})">${FP.opts.file=='video'?'🎞':'🖼'} ${esc(f.name)} <span class="small">${(f.size/1e6).toFixed(1)} MB</span></div>`).join(''):'ไม่มีไฟล์'+(FP.opts.file=='video'?'วิดีโอ':'รูปปก')+'ในโฟลเดอร์นี้ — เปิดโฟลเดอร์ย่อยหรือขึ้นไปชั้นบน';return}
+  $('fp_files').innerHTML=(j.files&&j.files.length)?'ไฟล์ในโฟลเดอร์นี้ (ดูเฉยๆ): '+j.files.slice(0,12).map(f=>esc(f.name)).join(' · ')+(j.files.length>12?` … (+${j.files.length-12})`:''):'ยังไม่มีไฟล์วิดีโอ/รูปในโฟลเดอร์นี้'})}
+function fpFile(i){const f=FP.files[i];if(!f)return;let p;if(FP.kind=='ssh')p='ssh://'+FP.id+(FP.path=='/'?'':FP.path)+'/'+f.name;else{const sep=(FP.path.includes('\\')&&!FP.path.includes('/'))?'\\':'/';p=FP.path.replace(/[\\/]$/,'')+sep+f.name}
+ const cb=FP.cb;fpClose();cb&&cb(p)}
+function fpGo(i){const d=FP.dirs[i];fpLoad(d.path||((FP.path=='/'?'':FP.path)+'/'+d.name))}
+function fpUp(){if(FP.parent!=null&&FP.parent!=='')fpLoad(FP.parent);else if(FP.kind=='local'&&FP.parent==='')fpShow('local','','',FP.cb)}
+function fpOk(){if(!FP.path&&FP.kind=='local'){$('fp_err').textContent='เลือกโฟลเดอร์ก่อน';return}const p=FP.kind=='ssh'?'ssh://'+FP.id+FP.path:FP.path;const cb=FP.cb;fpClose();cb&&cb(p)}
+function fpClose(){$('fp').style.display='none'}
+
+// ---------- v3.6: ผลค้นหาเทป + ดึงไฟล์ ----------
+function drawFind(j){const rows=[];['video','cover'].forEach(k=>{const r=j[k]||{};(r.candidates||[]).forEach(c=>rows.push([k,c,r.path]))});
+ $('findres').innerHTML=rows.length?'<table class="ssh"><tr><th>ชนิด</th><th>ไฟล์</th><th>ที่เก็บ</th><th>ขนาด</th><th>สถานะ</th></tr>'+rows.map(([k,c,best],ix)=>`<tr class="cand"><td>${k=='video'?'วิดีโอ':'ปก'}</td><td>${esc(c.name||c.path)}</td><td>${esc(c.location||'')}</td><td>${c.size?(c.size/1e6).toFixed(1)+' MB':''}</td><td>${c.remote?(c.cached?'<span class="ok">✓ ดึงมาไว้ในเครื่องแล้ว</span>':`<button class="b tb p" onclick="sshFetch('${qa(c.remote_path).replace(/'/g,'&#39;')}')">⬇ ดึงไฟล์มาที่เครื่อง</button> <span class="small">(OBS เล่นไฟล์ระยะไกลตรงๆ ไม่ได้)</span>`):(c.path==best?'<span class="ok">✓ ใช้ไฟล์นี้</span>':'')}</td></tr>`).join('')+'</table>':''}
+function sshFetch(rp){const m=rp.match(/^ssh:\/\/(ssh-[0-9a-f]{8})(\/.*)$/);if(!m)return;sj('POST','/ssh/fetch',{id:m[1],path:m[2]}).then(({s,j})=>{if(s!=200)alert(j.error_th||j.error);sshJobs(true)})}
+
+// ---------- v3.6: ที่เก็บผ่าน SSH ----------
+let SSHP=null,SSHT=null,SSHH=null;
+const isLoop=['127.0.0.1','localhost','[::1]','::1'].includes(location.hostname);
+function sshToggle(){const c=$('sshcard');const on=c.style.display=='none';c.style.display=on?'':'none';if(on){sshLoad();c.scrollIntoView({block:'nearest'});sshJobs(true)}}
+function sshLoad(){return sj('GET','/ssh/profiles').then(({j})=>{SSHP=j;
+ $('ss_mode').querySelector('option[value=keychain]').disabled=!j.keychain_available;
+ $('ss_pwnote').innerHTML=isLoop?'รหัสผ่านถูกส่งไปที่โปรแกรมบนเครื่องนี้เท่านั้น ใช้เสร็จแล้วล้างทิ้ง ไม่บันทึกลงไฟล์ ไม่ส่งกลับมาที่หน้านี้':'<span class="warn">เปิดหน้านี้จากเครื่องที่รันโปรแกรม (http://127.0.0.1:…) เพื่อใส่รหัสผ่าน — เปิดผ่าน LAN ใช้ http ที่ไม่เข้ารหัส ระบบจึงไม่รับรหัสผ่านจากทางนี้</span>';
+ $('ssh_tbl').innerHTML=(j.profiles||[]).length?'<tr><th>ชื่อ</th><th>เซิร์ฟเวอร์</th><th>การเข้าถึง</th><th>กุญแจเครื่องปลายทาง</th><th></th></tr>'+j.profiles.map((p,i)=>`<tr><td><b>${esc(p.label)}</b><div class="small">${esc(p.id)}</div></td><td>${esc(p.user)}@${esc(p.host)}:${p.port}</td><td class="small">${esc(p.mode_th||p.mode)}</td><td class="small">${esc(p.hostkey_fp||'')}</td>
+  <td><button class="b tb" onclick="sshTest('${p.id}')">ทดสอบการเชื่อมต่อ</button> <button class="b tb p" onclick="sshPick('${p.id}')">📁 เลือกโฟลเดอร์ → เป็นที่เก็บวิดีโอ</button> <button class="b tb d" onclick="sshDel('${p.id}')">ลบ</button></td></tr>`).join(''):'<tr><td class="small">ยังไม่มีที่เก็บ SSH</td></tr>';
+ })}
+function sshMsg(t,ok){$('ssh_msg').className=ok?'ok':'warn';$('ssh_msg').textContent=t||''}
+function sshScan(){sshMsg('');const host=$('ss_host').value.trim(),port=+$('ss_port').value||22;$('ss_fp').textContent='กำลังตรวจ…';
+ sj('POST','/ssh/hostkey',{host,port}).then(({s,j})=>{if(s!=200){$('ss_fp').textContent='';sshMsg(j.error_th||j.error);$('ss_step2').style.display='none';return}SSHH=j;
+  $('ss_fp').innerHTML='ลายนิ้วมือกุญแจของ <b>'+esc(host)+':'+port+'</b> (เทียบกับที่เซิร์ฟเวอร์แสดง เช่น <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>):<br>'+j.fingerprints.map(f=>`<code>${esc(f.type)} ${esc(f.fp)}</code>`).join('<br>');$('ss_step2').style.display='';$('ss_ok').checked=false})}
+function sshAdd(){if(!SSHH){sshMsg('ตรวจกุญแจเครื่องปลายทางก่อน');return}if(!$('ss_ok').checked){sshMsg('ติ๊กยืนยันลายนิ้วมือก่อน');return}
+ const b={label:$('ss_label').value.trim()||$('ss_host').value.trim(),host:$('ss_host').value.trim(),port:+$('ss_port').value||22,user:$('ss_user').value.trim(),mode:$('ss_mode').value,password:$('ss_pw').value,hostkey_token:SSHH.token,accepted_fp:SSHH.fingerprints[0].fp};
+ sshMsg('กำลังเชื่อมต่อและติดตั้งกุญแจ…',true);
+ sj('POST','/ssh/profiles',b).then(({s,j})=>{$('ss_pw').value='';b.password='';if(s!=200){sshMsg(j.error_th||j.error);return}
+  sshMsg('✓ บันทึกที่เก็บ “'+j.label+'” แล้ว ('+(j.mode=='key'?'ติดตั้งกุญแจแล้ว รหัสผ่านไม่ถูกเก็บ':'เก็บรหัสผ่านใน Keychain')+') — กด “เลือกโฟลเดอร์” เพื่อใช้เป็นที่เก็บวิดีโอ',true);SSHH=null;$('ss_step2').style.display='none';$('ss_fp').textContent='';sshLoad()})}
+function sshTest(id){sshMsg('กำลังทดสอบ…',true);sj('POST','/ssh/test',{id}).then(({j})=>sshMsg(j.ok?'✓ เชื่อมต่อได้ ('+j.ms+' ms)':(j.error||j.error_th||'ไม่สำเร็จ'),!!j.ok))}
+function sshDel(id){if(!confirm('ลบที่เก็บ SSH นี้? (ลบกุญแจในเครื่องนี้ และรหัสผ่านใน Keychain ถ้ามี — ไม่แตะไฟล์บนเซิร์ฟเวอร์ ไฟล์ที่ดึงมาในแคชยังอยู่)'))return;sj('DELETE','/ssh/profiles?id='+qe(id)).then(()=>sshLoad())}
+function sshPick(id){fpShow('ssh',id,'/',p=>{const r={priority:'5',label:'SSH '+((SSHP.profiles.find(x=>x.id==id)||{}).label||id),path:p,host:'any',kind:'video',enabled:'1',note:'ที่เก็บผ่าน SSH — ต้องดึงไฟล์มาที่เครื่องก่อนเล่น'};LOCS.push(r);drawLoc();sshMsg('เพิ่มแถวที่เก็บแล้ว: '+p+' — กด “บันทึก” ด้านบนเพื่อใช้งาน',true)},'เลือกโฟลเดอร์บนเซิร์ฟเวอร์ SSH')}
+function sshJobs(once){if(SSHT){clearTimeout(SSHT);SSHT=null}if($('sshcard').style.display=='none')return;
+ Promise.all([sj('GET','/ssh/fetch'),sj('GET','/ssh/cache')]).then(([a,b])=>{const jobs=(a.j.jobs||[]).slice(0,8);
+  $('ssh_jobs').innerHTML=jobs.length?jobs.map(j=>{const pc=j.size?Math.round(100*j.done/j.size):0;return `<div>${esc(j.remote.split('/').pop())} — ${j.state=='running'?`<span class="pg" style="display:inline-block;vertical-align:middle"><i style="width:${pc}%"></i></span> ${pc}% (${(j.done/1e6).toFixed(0)}/${(j.size/1e6).toFixed(0)} MB)`:j.state=='done'?'<span class="ok">✓ เสร็จ</span>':`<span class="warn">${esc(j.error||j.state)}</span>`}</div>`}).join(''):'ไม่มีงานดึงไฟล์';
+  const c=b.j;$('ssh_cache').innerHTML=`<div>โฟลเดอร์แคช: <code>${esc(c.dir||'')}</code> · จำกัด ${c.max_gb} GB</div>`+((c.files||[]).map((f,i)=>`<div>${f.partial?'⏳ ':'💾 '}${esc(f.name)} · ${(f.size/1e6).toFixed(1)} MB <button class="b tb d" onclick="sshCacheDel(${i})">ลบ</button></div>`).join('')||'<div>แคชว่าง</div>');SSHC=c.files||[];
+  if(jobs.some(j=>j.state=='running'))SSHT=setTimeout(()=>sshJobs(),2000)})}
+let SSHC=[];function sshCacheDel(i){if(!confirm('ลบไฟล์นี้ออกจากแคช? (ไฟล์ต้นฉบับบนเซิร์ฟเวอร์ไม่ถูกลบ)'))return;sj('DELETE','/ssh/cache?path='+qe(SSHC[i].path)).then(()=>sshJobs(true))}
+
+// ---------- v3.7: ฐานข้อมูลเทป ----------
+let TDB={off:0,lim:25,cur:null,isNew:false,video:'',cover:'',diff:null,t:null,pt:null,loaded:false,fix:false,tk:0,types:new Set(),sel:''};
+const tdbBase=p=>String(p||'').split(/[\\/]/).pop();
+function tdbOpen(){tdbPage(0);if(!TDB.loaded){TDB.loaded=true;sj('GET','/ssh/profiles').then(({j})=>{SSHP=j;$('tdb_vsrc').innerHTML='<option value="">เครื่องนี้</option>'+((j.profiles)||[]).map(p=>`<option value="${qa(p.id)}">SSH: ${esc(p.label)}</option>`).join('')})}}
+function tdbSearchSoon(){clearTimeout(TDB.t);TDB.t=setTimeout(()=>tdbPage(0),300)}
+function tdbPage(d){TDB.off=d===0?0:Math.max(0,TDB.off+d*TDB.lim);
+ sj('GET','/tapedb/list?limit='+TDB.lim+'&offset='+TDB.off+'&source='+qe($('tdb_src').value)+'&year='+qe($('tdb_year').value)+'&q='+qe($('tdb_q').value.trim())).then(({s,j})=>{if(s!=200)return;
+  if(TDB.off>=j.total&&j.total>0){TDB.off=0;return tdbPage(0)}
+  const ys=$('tdb_year'),cv=ys.value;if(ys.options.length<=1)ys.innerHTML='<option value="">ทุกปี</option>'+j.years.map(y=>`<option value="${y}">25${y}</option>`).join('');ys.value=cv;
+  $('tdb_cnt').innerHTML=`ทั้งหมด <b>${j.counts.all}</b> เทป · แก้ไขในแอป <b>${j.counts.edited}</b> · เพิ่มในแอป <b>${j.counts.app}</b> · ตรงเงื่อนไข <b>${j.total}</b>`;
+  j.rows.forEach(r=>{if(r.type)TDB.types.add(r.type)});
+  $('tdb_tbl').innerHTML='<tr><th>รหัส</th><th>วันที่บันทึก</th><th>หัวข้อ</th><th>ประเภท</th><th>ยาว</th><th>คำอธิบาย</th><th></th></tr>'+j.rows.map(r=>`<tr class="${r.tape_code==TDB.sel?'sel':''}" onclick="tdbEdit('${r.tape_code}')"><td><b>${esc(r.tape_code)}</b></td><td>${esc(r.date_th)}</td><td>${esc(r.topic)}</td><td class="small">${esc(r.type)}</td><td>${esc(r.length)}</td><td>${r.has_description?'✓':'<span class="warn">ไม่มี</span>'}</td><td>${r.source=='app'?'<span class="bdg ap">เพิ่มในแอป</span>':r.edited?'<span class="bdg ed">แก้ไขแล้ว</span>':''}</td></tr>`).join('');
+  $('tdb_pg').textContent=j.total?`${j.offset+1}–${Math.min(j.offset+j.rows.length,j.total)} จาก ${j.total}`:'ไม่พบเทปที่ตรงเงื่อนไข'})}
+function tdbEdit(code){sj('GET','/tapedb/entry?code='+qe(code)).then(({s,j})=>{if(s!=200){alert(j.error_th||j.error);return}TDB.sel=code;tdbFill(j,false);$('tdb_ed').scrollIntoView({block:'start'})})}
+function tdbNew(){TDB.sel='';tdbFill({code:'',exists:false,date:null,fields:{topic:'',type:'',duration:'',description:'',video:'',cover:'',note:''},videos:[],covers:[]},true);$('tdb_ed').scrollIntoView({block:'start'})}
+function tdbFill(e,isNew){TDB.cur=e;TDB.isNew=isNew;TDB.fix=false;TDB.diff=null;const f=e.fields||{};
+ $('tdb_ed').style.display='';$('tdb_h').textContent=isNew?'เพิ่มเทปใหม่':'แก้ไขเทป '+e.code+(e.source=='app'?' (เพิ่มในแอป)':e.source=='stream_list+edit'?' (มีส่วนที่แก้ไขในแอป)':' (จาก stream_list)');
+ $('tdb_code').value=e.code||'';$('tdb_code').readOnly=!isNew;$('tdb_date').disabled=!isNew;$('tdb_date').value=e.date?e.date.iso:'';
+ $('tdb_codenote').textContent=isNew?'(พิมพ์รหัส หรือเลือกวันที่ — สองช่องเปลี่ยนตามกัน)':'(แก้ไม่ได้ — รหัสผูกกับวันที่)';
+ ['topic','type','desc','note'].forEach(k=>{});$('tdb_topic').value=f.topic||'';$('tdb_type').value=f.type||'';$('tdb_dur').value=f.duration||'';$('tdb_desc').value=f.description||'';$('tdb_note').value=f.note||'';
+ TDB.video=f.video||'';TDB.cover=f.cover||'';$('tdb_types').innerHTML=[...TDB.types].map(t=>`<option value="${qa(t)}">`).join('');
+ tdbDrawDate();tdbDrawMedia();$('tdb_diff').style.display='none';$('tdb_delconf').value='';tdbDanger();
+ $('tdb_lenhint').textContent=e.detected_length?`(จากชื่อไฟล์วิดีโอ: ${e.detected_length})`:'';tdbPrev()}
+function tdbDrawDate(){const e=TDB.cur,d=e.date;$('tdb_datetxt').innerHTML=d?`${esc(d.date_th)} · ${esc(d.day)} · พ.ศ. ${d.be_year}`:'';$('tdb_datewarn').innerHTML='';
+ if(d&&!TDB.isNew&&e.date_consistent===false)$('tdb_datewarn').innerHTML=`ข้อความวันที่ในฐานข้อมูล (${esc(e.fields.date_th)} / ${esc(e.fields.day)}) ไม่ตรงกับรหัสเทป <button class="b tb" onclick="TDB.fix=true;tdbDiff()">ปรับข้อความวันที่ให้ตรงรหัส</button>`}
+function tdbCodeChg(){const c=$('tdb_code').value.trim();if(!/^\d{6}$/.test(c)){$('tdb_datetxt').textContent=c?'รหัสต้องเป็นเลข 6 หลัก':'';return}
+ sj('GET','/tapedb/date?code='+c).then(({s,j})=>{if(s!=200){$('tdb_datetxt').innerHTML='<span class="warn">'+esc(j.error_th||'รหัสไม่ใช่วันที่จริง')+'</span>';return}$('tdb_date').value=j.iso;tdbNewLoad(c)})}
+function tdbDateChg(){const iso=$('tdb_date').value;if(!iso)return;sj('GET','/tapedb/date?date='+iso).then(({s,j})=>{if(s!=200)return;$('tdb_code').value=j.code;tdbNewLoad(j.code)})}
+function tdbNewLoad(c){sj('GET','/tapedb/entry?new=1&code='+c).then(({s,j})=>{if(s==409){$('tdb_datetxt').innerHTML=`<span class="warn">รหัส ${c} มีอยู่แล้ว</span> <button class="b tb" onclick="tdbEdit('${c}')">เปิดแก้ไขรายการนี้</button>`;return}
+ if(s!=200){$('tdb_datetxt').innerHTML='<span class="warn">'+esc(j.error_th||'รหัสไม่ถูกต้อง')+'</span>';return}
+ TDB.cur=Object.assign(TDB.cur,{code:c,date:j.date,videos:j.videos,covers:j.covers});tdbDrawDate();tdbDrawMedia();tdbPrevSoon()})}
+function tdbOptsFor(kind){const list=kind=='video'?TDB.cur.videos:TDB.cur.covers;const cur=TDB[kind];const o=[['','(ไม่ระบุ — ให้ระบบค้นหาอัตโนมัติจากที่เก็บ)']];
+ (list||[]).forEach(c=>{const v=c.remote_path||c.path;if(!o.some(x=>x[0]==v))o.push([v,`${c.location||''} · ${tdbBase(c.path)}${c.size?' · '+(c.size/1e6).toFixed(0)+' MB':''}${c.remote&&!c.cached?' · (ยังไม่ได้ดึงมาที่เครื่อง)':''}`])});
+ if(cur&&!o.some(x=>x[0]==cur))o.push([cur,'(ที่ตั้งไว้) '+tdbBase(cur)]);return o}
+function tdbDrawMedia(){['video','cover'].forEach(k=>{const sel=$(k=='video'?'tdb_vsel':'tdb_csel');sel.innerHTML=tdbOptsFor(k).map(([v,l])=>`<option value="${qa(v)}">${esc(l)}</option>`).join('');sel.value=TDB[k];
+  $(k=='video'?'tdb_vpath':'tdb_cpath').textContent=TDB[k]?'พาธ: '+TDB[k]:'ยังไม่ได้เลือกไฟล์ — ถ้าชื่อไฟล์ขึ้นต้น RERUN<รหัส> ระบบหาเองได้'});tdbThumb(TDB.cover)}
+function tdbSel(kind){TDB[kind]=$(kind=='video'?'tdb_vsel':'tdb_csel').value;$(kind=='video'?'tdb_vpath':'tdb_cpath').textContent=TDB[kind]?'พาธ: '+TDB[kind]:'ยังไม่ได้เลือกไฟล์';if(kind=='cover')tdbThumb(TDB.cover);if(kind=='video')tdbLenHint(true);tdbDirty()}
+function tdbLenHint(fill){const m=tdbBase(TDB.video).match(/(\d+H\d+M|\d+M)\.\w+$/i);$('tdb_lenhint').textContent=m?`(จากชื่อไฟล์วิดีโอ: ${m[1].toUpperCase()})`:'';if(fill===true&&m&&!$('tdb_dur').value.trim())$('tdb_dur').value=m[1].toUpperCase()}
+function tdbPick(kind){if(!/^\d{6}$/.test($('tdb_code').value.trim())){alert('ใส่รหัสเทปหรือเลือกวันที่ก่อน');return}
+ const src=$('tdb_vsrc').value,cur=TDB[kind]||'';const m=cur.match(/^ssh:\/\/(ssh-[0-9a-f]{8})(\/.*)$/);
+ const go=start=>fpShow(src?'ssh':'local',src,start,p=>{TDB[kind]=p;if(kind=='video')tdbLenHint(true);tdbDrawMedia();tdbDirty()},kind=='video'?'เลือกไฟล์วิดีโอ':'เลือกไฟล์ปก',{file:kind,host:'tdb_fphost'});
+ if(src)return go((m&&m[1]==src)?(m[2].replace(/\/[^/]*$/,'')||'/'):'/');
+ if(cur&&!m)return go(cur.replace(/[\\/][^\\/]*$/,''));
+ const cand=((kind=='video'?TDB.cur.videos:TDB.cur.covers)||[]).find(c=>!c.remote);if(cand)return go(cand.path.replace(/[\\/][^\\/]*$/,''));
+ sj('GET','/locations').then(({j})=>{const r=(Array.isArray(j)?j:[]).find(x=>(x.kind==kind||x.kind=='any')&&x.path&&!x.path.startsWith('ssh://')&&String(x.enabled)!='0');go(r?r.path:'')})}
+function tdbThumb(path){const im=$('tdb_thumb'),nt=$('tdb_thumbnote');const tk=++TDB.tk;im.style.display='none';nt.textContent='';if(!path)return;
+ if(path.startsWith('ssh://')){nt.textContent='ปกอยู่บนเซิร์ฟเวอร์ SSH — ดึงมาที่เครื่องก่อนจึงดูตัวอย่างได้ (ที่เก็บวิดีโอ → ดึงไฟล์)';return}
+ fetch('/tapedb/thumb?path='+qe(path),{headers:H}).then(authOk).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>{if(tk!=TDB.tk)return;im.src=URL.createObjectURL(b);im.style.display=''}).catch(e=>{if(tk==TDB.tk&&e.message!='auth')nt.textContent='ดูตัวอย่างปกไม่ได้ (ไฟล์ไม่อยู่ในที่เก็บที่ตั้งค่าไว้ หรือไม่พบไฟล์)'})}
+function tdbFields(){const o={topic:$('tdb_topic').value,type:$('tdb_type').value,duration:$('tdb_dur').value,description:$('tdb_desc').value,video:TDB.video,cover:TDB.cover,note:$('tdb_note').value};if(TDB.fix)o.fix_date=true;return o}
+function tdbDirty(){TDB.diff=null;$('tdb_diff').style.display='none';tdbPrevSoon()}
+function tdbPrevSoon(){clearTimeout(TDB.pt);TDB.pt=setTimeout(tdbPrev,350)}
+function tdbPrev(){const code=$('tdb_code').value.trim();if(!/^\d{6}$/.test(code)){$('pv_title').textContent='-';$('pv_desc').textContent='';$('pv_scroll').textContent='';$('pv_warn').textContent='';return}
+ sj('POST','/tapedb/preview',{code,fields:tdbFields(),live_code:$('tdb_live').value.trim()}).then(({s,j})=>{if(s!=200){$('pv_warn').textContent=j.error_th||j.error||'';return}
+  $('pv_title').textContent=j.title;$('pv_desc').textContent=j.description;$('pv_scroll').textContent=j.scroll_text;$('tdb_lc').textContent='ใช้รหัสไลฟ์ '+j.live_code;
+  $('pv_gen').textContent=j.used_generated_description?'(สร้างอัตโนมัติ เพราะยังไม่มีเนื้อหา)':'';$('pv_len').textContent=j.length_hm?`ความยาวที่ใช้ในชื่อ: ${j.length_hm} (${j.length_th}${j.length_source?' · จาก'+j.length_source:''})`:'ยังไม่มีความยาว';
+  $('pv_warn').innerHTML=(j.errors||[]).map(x=>'✗ '+esc(x)).concat((j.warnings||[]).map(x=>'⚠ '+esc(x))).join('<br>')})}
+function tdbDiff(){const code=$('tdb_code').value.trim();sj('POST','/tapedb/diff',{code,fields:tdbFields()}).then(({s,j})=>{const b=$('tdb_diff');b.style.display='';TDB.diff=j;if(s!=200){b.innerHTML='<span class="warn">'+esc(j.error_th||j.error)+'</span>';return}
+  let h='<h3>ความต่างก่อนบันทึก</h3>';
+  if(j.errors.length)h+='<div class="warn"><b>แก้ให้ถูกก่อนจึงบันทึกได้:</b><br>'+j.errors.map(x=>'✗ '+esc(x)).join('<br>')+'</div>';
+  if(j.warnings.length)h+='<div style="color:#b9770e;font-size:13px">'+j.warnings.map(x=>'⚠ '+esc(x)).join('<br>')+'</div>';
+  if(j.unchanged){h+='<p>ไม่มีการเปลี่ยนแปลงจากค่าปัจจุบัน</p>'}
+  else if(j.changes.length){h+='<p class="small">'+esc(j.note_th)+'</p><table><tr><th style="width:18%">ช่อง</th><th>เดิม</th><th>ใหม่</th></tr>'+j.changes.map(c=>`<tr><td><b>${esc(c.label)}</b></td><td class="dfo">${esc(c.old)||'<i>(ว่าง)</i>'}</td><td class="dfn">${esc(c.new)||'<i>(ว่าง)</i>'}</td></tr>`).join('')+'</table>';
+   if(!j.errors.length)h+=`<label class="chk" style="margin-top:8px"><input type="checkbox" id="tdb_conf" onchange="$('tdb_savebtn').disabled=!this.checked"> ฉันตรวจความต่างแล้ว ยืนยันบันทึก${j.will_backup?' (ระบบสำรองไฟล์ฐานข้อมูลเดิมพร้อมวันเวลาให้ก่อน)':''}</label> <button class="b p" id="tdb_savebtn" disabled onclick="tdbSave()">💾 บันทึก</button>`}
+  h+='<div id="tdb_savemsg" class="small"></div>';b.innerHTML=h;b.scrollIntoView({block:'nearest'})})}
+function tdbSave(){const j=TDB.diff,code=$('tdb_code').value.trim();if(!j||!$('tdb_conf').checked)return;$('tdb_savebtn').disabled=true;
+ sj('POST','/tapedb/save',{code,fields:tdbFields(),proposal_hash:j.proposal_hash,base_hash:j.base_hash,confirm:true}).then(({s,j:r})=>{
+  if(s==200){$('tdb_diff').innerHTML='<span class="ok">✓ บันทึกแล้ว'+(r.changed?' ('+r.changed.length+' ช่อง)':'')+'</span>'+(r.backup?`<div class="small">สำรองไฟล์เดิมไว้ที่ <code>${esc(r.backup)}</code></div>`:'<div class="small">(ยังไม่มีไฟล์ฐานข้อมูลเดิมให้สำรอง)</div>');if(r.entry){TDB.sel=code;TDB.isNew=false;const d=$('tdb_diff').innerHTML;tdbFill(r.entry,false);$('tdb_diff').style.display='';$('tdb_diff').innerHTML=d}tdbPage(0)}
+  else{$('tdb_savemsg').innerHTML='<span class="warn">'+esc(r.error_th||r.error)+'</span>';if(s==409)tdbDiff()}})}
+function tdbReload(){const c=$('tdb_code').value.trim();if(TDB.isNew)tdbNew();else tdbEdit(c)}
+function tdbClose(){$('tdb_ed').style.display='none';fpClose()}
+function tdbDanger(){const e=TDB.cur,c=e.code||'';$('tdb_delword').textContent='DELETE '+c;const t=$('tdb_dangertxt');const btn=$('tdb_dangerbox');
+ if(TDB.isNew){btn.style.display='none';return}btn.style.display='';
+ t.innerHTML=e.source=='app'?'ลบรายการนี้ออกจากฐานข้อมูลของแอป · <b>ไม่ลบไฟล์วิดีโอ/ปกจริง</b> · มีไฟล์สำรองให้กู้คืนได้':e.source=='stream_list+edit'?'ย้อนกลับ: ลบ “ส่วนที่แก้ไข” ทั้งหมดของเทปนี้ ให้กลับเป็นค่าจาก stream_list · ไม่แตะไฟล์จริง':'เทปนี้อยู่ใน stream_list (แอปไม่แก้/ลบไฟล์นั้น) และยังไม่มีส่วนที่แก้ไขให้ย้อนกลับ — ลบไม่ได้'}
+function tdbDelete(){const c=$('tdb_code').value.trim(),w='DELETE '+c;if($('tdb_delconf').value!==w){alert('พิมพ์ให้ตรง: '+w);return}if(!confirm('ยืนยันอีกครั้ง: '+w+'\n(ไฟล์วิดีโอ/ปกจริงจะไม่ถูกลบ)'))return;
+ sj('DELETE','/tapedb/entry?code='+qe(c)+'&confirm='+qe(w)).then(({s,j})=>{if(s!=200){alert(j.error_th||j.error);return}alert(j.reverted_to_stream_list?'ย้อนกลับเป็นค่าจาก stream_list แล้ว':'ลบรายการแล้ว (ไฟล์จริงไม่ถูกแตะ)');if(j.reverted_to_stream_list)tdbEdit(c);else tdbClose();tdbPage(0)})}
+function tdbBackups(){sj('GET','/tapedb/backups').then(({j})=>{$('tdb_bk').innerHTML=(j.backups.length?'<table><tr><th>ไฟล์สำรอง</th><th>รายการ</th><th></th></tr>'+j.backups.slice(0,15).map(b=>`<tr><td>${esc(b.name)}<div class="small">${new Date(b.modified*1000).toLocaleString('th-TH')}</div></td><td>${b.records??'?'}</td><td><button class="b tb" onclick="tdbRestore('${qa(b.name)}')">กู้คืน…</button></td></tr>`).join('')+'</table>':'ยังไม่มีไฟล์สำรอง')+`<div class="small">โฟลเดอร์: <code>${esc(j.dir)}</code></div>`})}
+function tdbRestore(n){if(prompt('กู้คืนฐานข้อมูลจากไฟล์สำรอง '+n+'\n(ระบบสำรองไฟล์ปัจจุบันให้ก่อน)\nพิมพ์ RESTORE เพื่อยืนยัน')!=='RESTORE')return;
+ sj('POST','/tapedb/restore',{name:n,confirm:'RESTORE'}).then(({s,j})=>{alert(s==200?'กู้คืนแล้ว ('+j.records+' รายการ)':(j.error_th||j.error));tdbPage(0);tdbBackups();tdbClose()})}
+
+// ---------- v3.8: คืนค่าโรงงาน ----------
+function frPlan(){sj('GET','/factory-reset/plan?restream='+($('fr_rs')&&!$('fr_rs').checked?'0':'1')).then(({s,j})=>{if(s!=200){$('fr_plan').textContent=j.error_th||j.error;return}
+ $('fr_plan').innerHTML=(j.live_now?'<div class="warn">⚠ กำลังไลฟ์อยู่ — ทำไม่ได้ตอนนี้</div>':'')+`<p>โฟลเดอร์ข้อมูล: <code>${esc(j.data_dir)}</code> · ขนาดที่จะลบ ≈ ${(j.bytes/1e6).toFixed(1)} MB · ไฟล์สำรองจะถูกเขียนที่ <code>${esc(j.backup_dir)}</code></p><table><tr><th>จะลบ</th><th>รายการ</th><th>ขนาด</th></tr>`+j.categories.map(c=>`<tr><td>${esc(c.th)}</td><td>${c.count}</td><td>${(c.bytes/1e6).toFixed(1)} MB</td></tr>`).join('')+'</table>'
+ +'<p><b>เก็บไว้:</b> '+(j.keep.map(k=>esc(k.th)+' — <code>'+esc(k.path)+'</code>').join('; ')||'-')+'</p>';$('fr_do').style.display=j.live_now?'none':''})}
+function frRun(){if($('fr_conf').value!=='FACTORY RESET'){alert('พิมพ์ให้ตรง: FACTORY RESET');return}
+ if(!confirm('ยืนยันครั้งสุดท้าย: ล้างข้อมูลทั้งหมดและเริ่มเป็นเครื่องใหม่?\n(สำรองเต็มก่อนลบ · แม่แบบแอ็กชันถูกเก็บไว้ · ไฟล์วิดีโอ/ปกไม่ถูกแตะ)'))return;
+ $('fr_msg').textContent='กำลังสำรองและล้างข้อมูล…';sj('POST','/factory-reset',{confirm:$('fr_conf').value,include_restream:$('fr_rs').checked}).then(({s,j})=>{
+  if(s!=200){$('fr_msg').innerHTML='<span class="warn">'+esc(j.error_th||j.error)+'</span>';return}
+  $('fr_conf').value='';$('fr_msg').innerHTML=`<div class="ok">✓ ล้างข้อมูลแล้ว ${j.wiped} รายการ</div><div>ไฟล์สำรอง: <code>${esc(j.backup)}</code> (${(j.backup_bytes/1e6).toFixed(1)} MB)</div><div class="small">${esc(j.note_th||'')}</div><div class="small">กู้คืน: <code>${esc(j.restore_hint||'')}</code></div>`})}
+
+// ---------- v3.8: OBS คนละเครื่อง / ไฟล์ที่คัดลอก ----------
+let CP_LAST=0;
+function toast(t,cls){const d=document.createElement('div');d.className='card '+(cls||'');d.style.cssText='margin:6px 0;white-space:pre-wrap;box-shadow:0 2px 8px #0003';d.textContent=t;$('toast').appendChild(d);setTimeout(()=>d.remove(),15000)}
+function gbx(b){return b==null?'ไม่ทราบ':b>=1e8?(b/1e9).toFixed(2)+' GB':(b/1e6).toFixed(1)+' MB'}
+function cpList(){get('/copies?limit=100').then(j=>{CP_LAST=Math.max(CP_LAST,j.now||0);$('cp_tbl').innerHTML='<tr><th>เวลา</th><th>ชนิด</th><th>ไฟล์ที่สร้าง</th><th>จาก</th><th>ไปโฟลเดอร์</th><th>ขนาด</th><th>ว่างที่เหลือ</th><th>สถานะ</th></tr>'+(j.items.map(r=>`<tr><td>${esc((r.at||'').replace('T',' ').slice(0,19))}</td><td>${r.kind=='ssh_fetch'?'ดึงจาก SSH':'ไป OBS'}</td><td>${esc(r.file)}</td><td>${esc(r.source_location||'')}<br><span class="small">${esc(r.source)}</span></td><td>${esc(r.dest_folder)}</td><td>${gbx(r.size)}</td><td>${gbx(r.free_after)}</td><td>${r.status=='error'?'<span class="warn">ผิดพลาด: '+esc(r.error||'')+'</span>':esc(r.status=='done'?'สำเร็จ':r.status)}</td></tr>`).join('')||'<tr><td colspan="8">ยังไม่มีการคัดลอก</td></tr>')})}
+function cpPoll(){get('/copies?since='+CP_LAST).then(j=>{if(!CP_LAST){CP_LAST=j.now;return}CP_LAST=j.now;j.items.reverse().forEach(r=>toast((r.status=='error'?'⚠ คัดลอกไม่สำเร็จ: ':'📁 คัดลอกแล้ว: ')+r.file+'\nจาก: '+(r.source_location||r.source)+'\nไปที่: '+r.dest_folder+'\nขนาด '+gbx(r.size)+' · ว่างเหลือ '+gbx(r.free_after)+(r.error?'\n'+r.error:''),r.status=='error'?'warn':''));if(j.items.length)cpList()}).catch(()=>{})}
+function omLoad(){get('/obs/mapping').then(m=>{$('om_state').innerHTML=(m.remote?'<b>OBS อยู่คนละเครื่อง</b> (เป้าหมาย: '+esc(m.obs_target)+')':'OBS อยู่เครื่องเดียวกับโปรแกรมนี้ — ไม่ต้องแมปพาธ')+' · เครื่องนี้: '+esc(m.host_kind);
+ $('om_rules').innerHTML='<tr><th>พาธบนเครื่องนี้</th><th>→ พาธที่ OBS เห็น</th><th>ที่มา</th></tr>'+(m.rules.map(r=>`<tr><td>${esc(r.app)}</td><td>${esc(r.obs)}</td><td>${esc(r.label)}</td></tr>`).join('')||'<tr><td colspan="3">ยังไม่มีกฎแมปพาธ</td></tr>');
+ const d=m.drop||{};$('om_dapp').value=d.app_path||'';$('om_dobs').value=d.obs_path||'';$('om_dv').value=d.video_dir||'';$('om_dc').value=d.cover_dir||'';$('om_cobs').value=m.cache_obs_path||'';
+ $('om_cd').value=m.ssh_cache.configured||'';$('om_cmax').value=m.ssh_cache.max_gb;$('om_cd_def').textContent='ค่าเริ่มต้น: '+m.ssh_cache.default_dir+'/<รหัสที่เก็บ SSH>/<พาธบนเซิร์ฟเวอร์>/<ไฟล์> · ตอนนี้ใช้: '+m.ssh_cache.dir;
+ $('om_def').textContent='ค่าเริ่มต้น: โฟลเดอร์ฝั่ง OBS = (ว่าง ไม่ใช้) · ไฟล์จะอยู่ที่ <โฟลเดอร์>/'+m.defaults.drop_video_dir+'/<ไฟล์วิดีโอ> และ <โฟลเดอร์>/'+m.defaults.drop_cover_dir+'/<ไฟล์ปก> · ถ้ามีไฟล์ชื่อเดียวกันที่ขนาดต่างอยู่แล้ว จะใช้ชื่อ "<ชื่อ> (size <ไบต์>).<นามสกุล>" ไม่เขียนทับ · การเปลี่ยนโฟลเดอร์ไม่ย้ายหรือลบไฟล์เดิม'})}
+function omSave(){const b={drop:{app_path:$('om_dapp').value.trim(),obs_path:$('om_dobs').value.trim(),video_dir:$('om_dv').value.trim(),cover_dir:$('om_dc').value.trim()},cache_obs_path:$('om_cobs').value.trim(),ssh_cache:{dir:$('om_cd').value.trim(),max_gb:+$('om_cmax').value||50}};
+ sj('POST','/obs/mapping',b).then(({s,j})=>{$('om_msg').innerHTML=s==200?'<span class="ok">บันทึกแล้ว</span>':'<span class="warn">'+esc(j.error_th||j.error)+'</span>';if(s==200)omLoad()})}
+function omTape(){const t=$('om_tape').value.trim();if(!/^\d{6}$/.test(t)){$('om_res').innerHTML='<span class="warn">ใส่รหัสเทป 6 หลัก</span>';return null}return t}
+function omReach(){const t=omTape();if(!t)return;$('om_res').textContent='กำลังตรวจผ่าน OBS…';sj('POST','/obs/reach',{tape:t}).then(({s,j})=>{if(s!=200){$('om_res').innerHTML='<span class="warn">'+esc(j.error_th||j.error)+'</span>';return}
+ const row=(n,x)=>`<div>${n}: <b class="${x.status=='ok'?'ok':x.status=='fail'?'warn':''}">${esc(x.status)}</b> — ${esc(x.th||'')}<br><span class="small">ต้นทาง ${esc(x.app_path||'')} → OBS ${esc(x.obs_path||'')} (${esc(x.how||'')})</span></div>`;$('om_res').innerHTML=row('วิดีโอ',j.video)+row('ปก',j.cover)})}
+function omCopy(){const t=omTape();if(!t)return;sj('POST','/obs/copy',{tape:t}).then(({s,j})=>{if(s!=200){$('om_prog').innerHTML='<span class="warn">'+esc(j.error_th||j.error)+'</span>';return}omProg()})}
+function omProg(){get('/obs/copy/status').then(j=>{const p=j.total?Math.round(100*j.done/j.total):0;$('om_prog').innerHTML='คัดลอก '+p+'% ('+gbx(j.done)+' / '+gbx(j.total)+') — '+esc(j.state)+(j.errors&&j.errors.length?' <span class="warn">'+esc(j.errors.join('; '))+'</span>':'')+(j.files||[]).map(f=>'<div>'+esc(f.name)+' — '+esc(f.result)+'</div>').join('');if(j.state=='running')setTimeout(omProg,1500);else cpList()})}
+
+// ---------- v3.8: โหมดการทำงานของเครื่อง ----------
+let MD0={};function modeLoad(){get('/config').then(c=>{MD0=c;$('md_role').value=c.host_role||'standby';$('md_dry').value=c.global_dry_run===false?'0':'1';$('md_ref').value=c.token_refresher?'1':'0'})}
+function modeSave(){const real=$('md_dry').value=='0',act=$('md_role').value=='active';
+ if(real&&!confirm('เปลี่ยนเป็น “ทำงานจริง” ?\nคืนที่ตั้งไว้เป็นโหมดจริงจะสั่ง OBS/Restream ออกอากาศจริง'))return;
+ if(MD0.host_role&&MD0.host_role!=$('md_role').value&&!confirm('เปลี่ยนบทบาทเครื่องเป็น '+$('md_role').value+' ? (ควรมีเครื่องหลักเพียงเครื่องเดียว)'))return;
+ const b={host_role:$('md_role').value,global_dry_run:!real,token_refresher:$('md_ref').value=='1',confirm:'SWAP'};
+ sj('POST','/config',b).then(({s,j})=>{$('md_msg').innerHTML=s==200?'<span class="ok">บันทึกแล้ว</span>':'<span class="warn">'+esc(j.error||'')+'</span>';refresh()})}
+refresh();loadProf();setInterval(refresh,5000);rspStart();omLoad();modeLoad();cpList();setInterval(cpPoll,6000);
+if(location.hash){const b=document.querySelector('nav button[data-t="'+location.hash.slice(1)+'"]');if(b)setTimeout(()=>b.click(),300)}
+</script></body></html>

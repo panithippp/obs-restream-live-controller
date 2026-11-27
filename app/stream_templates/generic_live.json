@@ -1,0 +1,26 @@
+{
+ "title": "ไลฟ์ทั่วไป (ตัวอย่าง): ปก → วิดีโอ → ปก + บันทึก",
+ "engine": "flow",
+ "note": "Example editable template for any stream: sets texts, goes live on the cover scene, records, plays a video, returns to the cover, then safely ends.",
+ "steps": [
+  {"id": "token", "type": "token_check", "at": {"T": -900}, "params": {"min_remaining_s": 1800}},
+  {"id": "backup", "type": "backup_obs", "at": {"T": -600}, "params": {"sources": ["Media Source", "Text (GDI+)", "Image"]}},
+  {"id": "cover", "type": "set_image_source", "at": {"T": -600}, "params": {"source": "Image", "file": "{cover}"}},
+  {"id": "text", "type": "set_text_source", "at": {"T": -600}, "params": {"source": "Text (GDI+)", "text": "{scroll_text}", "trailing_spaces": 15}},
+  {"id": "media", "type": "set_media_source", "at": {"T": -600}, "params": {"source": "Media Source", "file": "{video}", "restart_on_activate": true, "play_limit_s": 0}},
+  {"id": "titles", "type": "set_title_desc", "at": {"T": -600}, "params": {"title": "{title}", "description": "{description}", "event": true}},
+  {"id": "preflight", "type": "check", "at": {"T": -300}, "params": {"checks": ["obs_reachable", "obs_idle", "files", "channels_all_off", "token"], "on_fail": "stop"}},
+  {"id": "go_live", "type": "start_stream", "at": {"T": 0}, "params": {"scene": "IMAGE with Audio"}},
+  {"id": "rec_on", "type": "start_record", "at": {"after": "go_live", "offset": 0}, "params": {}},
+  {"id": "on", "type": "channels_on", "at": {"T": 0}, "params": {"channels": "all", "wait_signal_s": 90}},
+  {"id": "share", "type": "collect_links", "at": {"T": 180}, "params": {"giveup_s": 600}},
+  {"id": "play", "type": "switch_scene", "at": {"T": 300}, "params": {"scene": "VDO", "start_media": "Media Source", "play_limit_s": 0}},
+  {"id": "back_to_cover", "type": "wait_media_end", "at": {"end": 0}, "params": {"source": "Media Source", "then_scene": "IMAGE with Audio"}},
+  {"id": "off", "type": "channels_off", "at": {"end": 180}, "params": {"channels": "all"}},
+  {"id": "stop", "type": "stop_stream", "at": {"end": 300}, "params": {}},
+  {"id": "rec_off", "type": "stop_record", "at": {"after": "stop", "offset": 2}, "params": {}},
+  {"id": "recheck", "type": "recheck_off", "at": {"after": "stop", "offset": 60}, "params": {}},
+  {"id": "restore", "type": "restore_obs", "at": {"after": "recheck", "offset": 5}, "params": {}},
+  {"id": "done_msg", "type": "notify", "at": {"after": "restore", "offset": 0}, "params": {"event": "info", "message": "จบไลฟ์ {title}"}}
+ ]
+}

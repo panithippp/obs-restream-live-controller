@@ -1,0 +1,207 @@
+{
+ "title": "RERUN ไลฟ์ย้อนหลัง (ค่าเริ่มต้น)",
+ "engine": "builtin",
+ "note": "Runs on the proven RERUN engine (engine.py). Offsets here equal the default timing in config.json 'timing' (these numbers are informative for builtin; edit config timing to change them). Duplicate this template to get an editable copy that runs on the generic step runner.",
+ "steps": [
+  {
+   "id": "token_pre",
+   "type": "token_check",
+   "at": {
+    "T": -2100
+   },
+   "params": {
+    "min_remaining_s": 3900
+   }
+  },
+  {
+   "id": "obs_backup",
+   "type": "backup_obs",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "sources": [
+     "Media Source",
+     "Text (GDI+)",
+     "Image"
+    ]
+   }
+  },
+  {
+   "id": "obs_setup_media",
+   "type": "set_media_source",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "source": "Media Source",
+    "file": "{video}",
+    "restart_on_activate": true
+   }
+  },
+  {
+   "id": "obs_setup_text",
+   "type": "set_text_source",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "source": "Text (GDI+)",
+    "text": "{scroll_text}",
+    "trailing_spaces": 15
+   }
+  },
+  {
+   "id": "obs_setup_image",
+   "type": "set_image_source",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "source": "Image",
+    "file": "{cover}"
+   }
+  },
+  {
+   "id": "restream_text",
+   "type": "set_title_desc",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "title": "{title}",
+    "description": "{description}",
+    "event": true
+   }
+  },
+  {
+   "id": "preflight",
+   "type": "check",
+   "at": {
+    "T": -600
+   },
+   "params": {
+    "checks": [
+     "obs_reachable",
+     "obs_idle",
+     "files",
+     "channels_all_off",
+     "token"
+    ],
+    "on_fail": "warn"
+   }
+  },
+  {
+   "id": "baseline",
+   "type": "wait",
+   "at": {
+    "T": -60
+   },
+   "params": {
+    "note": "remember channel event URLs"
+   }
+  },
+  {
+   "id": "startstream",
+   "type": "start_stream",
+   "at": {
+    "T": 0
+   },
+   "params": {
+    "scene": "IMAGE with Audio"
+   }
+  },
+  {
+   "id": "channels_on",
+   "type": "channels_on",
+   "at": {
+    "T": 0
+   },
+   "params": {
+    "channels": "all",
+    "wait_signal_s": 90
+   }
+  },
+  {
+   "id": "links",
+   "type": "collect_links",
+   "at": {
+    "T": 15
+   },
+   "params": {
+    "giveup_s": 600
+   }
+  },
+  {
+   "id": "vdo",
+   "type": "switch_scene",
+   "at": {
+    "T": 300
+   },
+   "params": {
+    "scene": "VDO",
+    "start_media": "Media Source",
+    "play_limit_s": 0
+   }
+  },
+  {
+   "id": "token_end",
+   "type": "token_check",
+   "at": {
+    "end": -1200
+   },
+   "params": {
+    "min_remaining_s": 2700
+   }
+  },
+  {
+   "id": "vdo_end",
+   "type": "wait_media_end",
+   "at": {
+    "end": 0
+   },
+   "params": {
+    "source": "Media Source",
+    "then_scene": "IMAGE with Audio"
+   }
+  },
+  {
+   "id": "channels_off",
+   "type": "channels_off",
+   "at": {
+    "end": 180
+   },
+   "params": {
+    "channels": "all"
+   }
+  },
+  {
+   "id": "stopstream",
+   "type": "stop_stream",
+   "at": {
+    "end": 300
+   },
+   "params": {}
+  },
+  {
+   "id": "recheck",
+   "type": "recheck_off",
+   "at": {
+    "after": "stopstream",
+    "offset": 60
+   },
+   "params": {}
+  },
+  {
+   "id": "finish",
+   "type": "restore_obs",
+   "at": {
+    "after": "recheck",
+    "offset": 5
+   },
+   "params": {
+    "only_if_requested": true
+   }
+  }
+ ]
+}

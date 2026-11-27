@@ -1,0 +1,1 @@
+Public / factory-reset edition. Built from the private tree by tools/build_public.py. Contains no personal data: starts completely empty.

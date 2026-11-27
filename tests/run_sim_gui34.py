@@ -1,0 +1,48 @@
+import os as _os; _R = lambda *a: _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), *a)
+"""L: v3.4 GUI helpers - variable legend, form options, pattern duplicate/rename/delete, action editor validation (sim)."""
+import sys, json, time, os
+exec(open(_R('tests', 'run_sim_flow.py')).read().split('import threading')[0])
+D = setup('L', 18808, lead=6000, dry='1', template='')
+p, key = run_engine(D, 18808, until='engine start', timeout=15, arm=False); time.sleep(1)
+P = 18808
+v = curl(P, key, 'GET', '/text-templates/variables?date=2026-11-30&tape=690626')
+names = {x['name'] for x in v['variables']}
+check('L', v['code'] == '691130' and '691130' in v['date_code_example'], f"date code legend: {v['date_code_example']}")
+check('L', {'code', 'tape_code', 'topic', 'desc_first_para_nocode', 'fb_link'} <= names, f'{len(names)} variables documented')
+check('L', 'date' not in next(x for x in v['variables'] if x['name'] == 'title')['rerun_fields'] and
+      next(x for x in v['variables'] if x['name'] == 'date')['rerun_fields'] == [], '{date} marked as not expanded in RERUN texts')
+fo = curl(P, key, 'GET', '/form-options')
+check('L', fo['tapes'] and '20:55' in fo['starts'] and any(t['name'] == 'rerun' for t in fo['stream_templates']), f"form options: {len(fo['tapes'])} tapes, starts {fo['starts']}")
+bad = curl(P, key, 'POST', '/text-templates', {'field': 'title', 'name': 'typo', 'text': 'RERUN{code} {topc}'})
+check('L', not bad.get('ok') and any('topc' in e for e in bad['errors']), f"unknown variable refused: {bad.get('errors')}")
+a = curl(P, key, 'POST', '/text-templates', {'field': 'title', 'name': 'แบบ A', 'text': 'RERUN{code} {topic}'})
+check('L', a.get('ok'), 'new pattern created')
+dup = curl(P, key, 'POST', '/text-templates', {'field': 'title', 'name': 'แบบ A', 'text': 'RERUN{code} {topic} 2'})
+check('L', not dup.get('ok'), 'duplicate pattern name refused')
+b = curl(P, key, 'POST', '/text-templates/duplicate', {'id': a['id'], 'name': 'แบบ B'})
+check('L', b.get('ok') and curl(P, key, 'GET', '/text-templates/' + b['id'])['text'] == 'RERUN{code} {topic}', 'pattern duplicated')
+r = curl(P, key, 'POST', '/text-templates/rename', {'id': b['id'], 'name': 'แบบ C'})
+check('L', r.get('ok'), 'pattern renamed')
+r = curl(P, key, 'POST', '/text-templates/rename', {'id': 'builtin:title', 'name': 'x'})
+check('L', not r.get('ok'), 'builtin pattern cannot be renamed')
+for i in (a['id'], b['id']):
+    curl(P, key, 'DELETE', '/text-templates?id=' + i)
+d = curl(P, key, 'DELETE', '/text-templates?id=builtin:title')
+check('L', 'error' in d, 'builtin pattern cannot be deleted')
+ao = curl(P, key, 'GET', '/action-options')
+check('L', ao['scenes'] and ao['channels'] and ao['checks'], f"action options: scenes {ao['scenes']}")
+st = curl(P, key, 'GET', '/step-types')
+check('L', all(v.get('desc') and 'fields' in v for v in st.values()), f'all {len(st)} action types have a Thai description + form fields')
+bad = {'name': 'x', 'engine': 'flow', 'steps': [{'id': 'a', 'type': 'wait', 'at': {'T': 0}, 'params': {'seconds': 'abc'}},
+                                                   {'id': 'c', 'type': 'switch_scene', 'at': {'T': 5}, 'params': {}}]}
+val = curl(P, key, 'POST', '/stream-templates/validate', bad)
+check('L', len(val['errors']) == 2, f"bad action params flagged: {val['errors']}")
+r = curl(P, key, 'POST', '/stream-templates/duplicate', {'name': 'generic_live', 'new_name': 'rerun'})
+check('L', r.get('errors'), 'cannot overwrite rerun via duplicate')
+r = curl(P, key, 'POST', '/stream-templates/duplicate', {'name': 'rerun', 'new_name': 'act34'})
+check('L', r.get('saved') == 'act34', 'rerun duplicated into an editable flow template')
+r = curl(P, key, 'POST', '/stream-templates', dict(curl(P, key, 'GET', '/stream-templates/act34'), create_only=True))
+check('L', r.get('errors'), 'create_only refuses an existing name')
+curl(P, key, 'DELETE', '/stream-templates?name=act34')
+d = curl(P, key, 'DELETE', '/stream-templates?name=rerun'); check('L', 'error' in d, 'rerun flow cannot be deleted')
+print('ALL PASS')
