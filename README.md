@@ -13,6 +13,7 @@ A small, dependency-free (Python 3 standard library only) controller for a **nig
 * Multi-account Restream connection (your own Restream developer app), channel status panel, token refresh.
 * Tape database editor, text patterns with variables and live preview, plan/schedule editor, folder picker, SSH storage with local cache.
 * OBS on another computer: path mapping, OBS-side file check, copy to an OBS-side folder, announcements of every copy.
+* **OBS direct mode (v3.9, optional, no Restream):** OBS streams straight to YouTube / Facebook / TikTok (built-in stream, Aitum Multistream, or obs-multi-rtmp sync-start). YouTube and Facebook titles/descriptions/covers/keys are prepared through their APIs; TikTok is semi-manual. All tokens/keys are write-only. See section 15 of the getting-started guides.
 * Telegram status messages (optional), dry-run everywhere by default, OBS single-controller lock.
 * **Factory reset** (GUI or `tools/factory_reset.sh`): wipes everything you added, keeps only the action templates, writes a full backup first.
 

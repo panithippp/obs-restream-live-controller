@@ -24,6 +24,12 @@ The Thai user guide is [USER_GUIDE_TH.md](USER_GUIDE_TH.md). The HTTP API is doc
 
 Runtime files the app creates (`api_key`, `config.json`, webhook files, Restream token files, `nights/*/state.json`, and `logs/*.log`) are gitignored. Do not commit them.
 
+### v3.9
+
+- **OBS direct mode (no Restream, optional).** `direct.provider = obs_direct` (GUI: Settings → Stream mode). OBS streams straight to YouTube / Facebook / TikTok: OBS built-in single stream, Aitum Multistream (per-output start/stop via the `aitum-multistream` websocket vendor — unverified on macOS), or obs-multi-rtmp in sync-start mode (read-only; plugin config files are never edited). Restream stays the default.
+- **Platform preparation per night.** YouTube Data API (OAuth: reusable key, broadcast title/description/thumbnail, watch link, go live / complete), Facebook Page Graph API (`live_videos`: title/description/permalink/key, thumbnail best effort), TikTok prep sheet with copy buttons + short-lived paste-key (TikTok has no public API; account approval state is shown).
+- **Secrets are write-only** (`app/secretstore.py`, 0600 files or the macOS Keychain); nothing returns or logs a token or stream key. New template `rerun_direct`, new flow steps `dest_prepare / dest_start / dest_links / dest_stop / dest_recheck`, preflight check `dest_ready`, live-tab destination status card, factory reset covers the new data. Tests: `tests/run_sim_direct39.py` (fake YouTube/Facebook/Aitum/multi-rtmp/Keychain).
+
 ### v3.8
 
 - **Start-from-nothing guide + factory reset.** `GETTING_STARTED_TH.md` / `GETTING_STARTED.md` walk a brand-new user from install to the first live. **Factory reset** (GUI: ตั้งค่า → ตั้งค่าขั้นสูง → คืนค่าโรงงาน, or `tools/factory_reset.sh`) wipes the tape DB, plan, schedules, edited text patterns, locations, SSH profiles/keys/cache, Restream accounts/tokens, Telegram, api key, config, logs and nights, and **keeps only the action templates** and the built-in defaults. It needs the typed phrase `FACTORY RESET`, is refused while a night is live, never runs by itself, and writes a verified full backup (`<data>.factory_reset_backup_<time>.tar.gz`, 0600) next to the data folder first. Video/cover files are never touched.
@@ -165,6 +171,12 @@ The web login key is **random per install per host**. It is not in the repo. Nev
 
 
 ไฟล์ที่แอปสร้างตอนรัน (`api_key`, `config.json`, ไฟล์ webhook, ไฟล์โทเคน Restream, `nights/*/state.json`, และ `logs/*.log`) ถูกกันไว้ใน `.gitignore` อย่าคอมมิตไฟล์เหล่านี้
+
+### ฉบับ 3.9
+
+- **โหมด OBS ตรง (ไม่ใช้ Restream, ไม่บังคับ).** `direct.provider = obs_direct` (หน้าเว็บ: ตั้งค่า → โหมดสตรีม) OBS ส่งตรงไป YouTube / Facebook / TikTok: สตรีมในตัวของ OBS, Aitum Multistream (สั่งเริ่ม/หยุดรายช่องผ่าน WebSocket vendor `aitum-multistream` — ยังไม่ยืนยันบน macOS) หรือ obs-multi-rtmp แบบ sync-start (อ่านอย่างเดียว ไม่แก้ไฟล์ปลั๊กอิน). ค่าเริ่มต้นยังเป็น Restream.
+- **เตรียมฝั่งแพลตฟอร์มทุกคืน.** YouTube Data API (OAuth: คีย์คงที่, ชื่อ/คำอธิบาย/ปก, ลิงก์ดู, ขึ้นไลฟ์/จบ), Facebook Graph API ของเพจ (`live_videos`: ชื่อ/คำอธิบาย/ลิงก์/คีย์, ปกแบบลองทำ), TikTok แผ่นเตรียมไลฟ์พร้อมปุ่มคัดลอก + ช่องวางคีย์อายุสั้น (TikTok ไม่มี API สาธารณะ แสดงสถานะการอนุมัติบัญชี).
+- **รหัสลับเป็นเขียนอย่างเดียว** (`app/secretstore.py` ไฟล์ 0600 หรือ Keychain ของ macOS) ไม่มีส่วนใดคืนหรือบันทึกโทเคน/คีย์สตรีม. แม่แบบใหม่ `rerun_direct`, ขั้นตอนใหม่ `dest_prepare / dest_start / dest_links / dest_stop / dest_recheck`, ตัวตรวจ preflight `dest_ready`, การ์ดสถานะปลายทางในหน้า “คืนนี้”, คืนค่าโรงงานครอบคลุมข้อมูลใหม่. ทดสอบ: `tests/run_sim_direct39.py`.
 
 ### ฉบับ 3.8
 

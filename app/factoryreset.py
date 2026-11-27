@@ -12,7 +12,9 @@ WIPED: tape database (tapes_local.json + backups, stream_list.csv/xlsx), plan.cs
        (restream_accounts*, restream_backup_*, and the legacy credential dir <home>/GrokOBS/.restream or config restream.cred_dir),
        Telegram token/chat id, webhook url/secret, OBS connection profiles + scenes, api_key (a new login key is created at the next start),
        config.json (defaults apply again), nights/ + share_*.txt, outbox*, logs, engine state files.
-NEVER TOUCHED: video / cover files anywhere (also files inside SSH locations), OBS, Restream itself, the OBS lock directory,
+       v3.9 OBS-direct data: destinations.json, platform/ (account metadata), secrets/ (OAuth tokens, Page token, TikTok key; plus the matching
+       macOS Keychain items "rerun-app-direct-*" when they were stored there).
+NEVER TOUCHED: OBS plugin config files (obs-multi-rtmp.json, Aitum), the Google/Facebook accounts themselves (revoke the app there if wanted), video / cover files anywhere (also files inside SSH locations), OBS, Restream itself, the OBS lock directory,
        the backup archives made by this tool.
 """
 import os, sys, io, json, time, shutil, tarfile, argparse
@@ -28,6 +30,7 @@ CATEGORIES = [  # (match, thai label)
     (('video_locations.csv',), 'ที่เก็บวิดีโอ'),
     (('ssh', 'ssh_profiles.json', 'ssh_cache'), 'ที่เก็บ SSH (โปรไฟล์ กุญแจ แคช)'),
     (('restream_accounts', 'restream_backup_'), 'บัญชี/โทเคน Restream'),
+    (('destinations.json', 'platform', 'secrets'), 'OBS ตรง: ปลายทาง บัญชี YouTube/Facebook/TikTok และรหัสลับ (v3.9)'),
     (('telegram_', 'outbox_tg'), 'Telegram'),
     (('webhook_', 'notify_last', 'outbox'), 'Webhook/การแจ้งเตือน'),
     (('obs_profiles.json', 'scenes.json'), 'การเชื่อมต่อ OBS / ฉาก'),
@@ -173,6 +176,24 @@ def _rm(p):
         shutil.rmtree(p)
 
 
+def wipe_keychain(data):
+    """Delete the Keychain items of secrets that were stored there (only those listed in <data>/secrets/*). Returns the count."""
+    import subprocess, secretstore
+    n, b = 0, secretstore._sec_bin()
+    d = Path(data) / 'secrets'
+    if not b or not d.is_dir():
+        return 0
+    for f in sorted(d.iterdir()):
+        try:
+            m = (json.load(open(f, encoding='utf-8')).get('_meta') or {})
+        except Exception:
+            continue
+        if m.get('backend') == 'keychain' and secretstore.NAME_RE.match(f.name):
+            subprocess.run([b, 'delete-generic-password', '-a', f.name, '-s', secretstore._svc(f.name)], capture_output=True, timeout=20)
+            n += 1
+    return n
+
+
 def run(data, confirm, include_restream=True, dry_run=False, in_process=False, backup_dest=None):
     """Perform (or with dry_run only describe) the reset. `in_process` = called by the running app (engine.lock is ours)."""
     data = Path(data)
@@ -187,6 +208,10 @@ def run(data, confirm, include_restream=True, dry_run=False, in_process=False, b
         return dict(inv, dry_run=True, wiped=0)
     dest = make_backup(data, inv['remove'], backup_dest)
     wiped, errors = 0, []
+    try:
+        kc = wipe_keychain(data)
+    except Exception as e:
+        kc = 0; errors.append({'path': 'keychain', 'error': type(e).__name__})
     for it in inv['remove']:
         try:
             _rm(it['path']); wiped += 1
@@ -194,7 +219,7 @@ def run(data, confirm, include_restream=True, dry_run=False, in_process=False, b
             errors.append({'path': it['path'], 'error': str(e)})
     # scratch dirs the app expects are re-created on demand at the next start
     (data / 'templates' / 'streams').mkdir(parents=True, exist_ok=True)
-    rep = dict(inv, dry_run=False, wiped=wiped, errors=errors, backup=str(dest), backup_bytes=dest.stat().st_size, restore_hint=restore_hint(dest, data))
+    rep = dict(inv, dry_run=False, wiped=wiped, keychain_deleted=kc, errors=errors, backup=str(dest), backup_bytes=dest.stat().st_size, restore_hint=restore_hint(dest, data))
     try:
         with open(data / 'factory_reset.log', 'a', encoding='utf-8') as f:
             f.write(json.dumps({'ts': time.strftime('%Y-%m-%d %H:%M:%S'), 'wiped': wiped, 'backup': str(dest), 'errors': len(errors)}, ensure_ascii=False) + '\n')

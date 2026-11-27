@@ -291,6 +291,17 @@ Editable fields: `topic` (Short title, required, one line ≤200), `type` (≤12
 - Finder: a video/cover saved by the editor (or in an app-added tape) is returned first by `find_media` (candidate flag `db_pick`; location `ฐานข้อมูล (เลือกไว้)`).
 - `GET /fs/list` and `GET /ssh/list` accept `fmax` (≤500) for the number of media files listed; the SSH list is now limited to media extensions.
 
+## OBS direct mode — no Restream (v3.9)
+
+Config `direct` (see `GET /direct/config`): `provider` `restream`|`obs_direct`, `multi` `builtin`|`aitum`|`multi_rtmp_sync`, `wait_start_s`, `use_keychain`, `youtube{privacy,auto_start,auto_stop,made_for_kids,latency}`, `facebook{key_mode:api|persistent,privacy}`, `tiktok{approved,key_ttl_s}`. **No endpoint ever returns a token, client secret or stream key**; the secret-writing endpoints (marked L) refuse non-loopback callers (403).
+
+- `GET /direct/config` → `{config, modes, platforms, issues:{errors,warnings}, destinations, default_template}`; `POST /direct/config` (partial; unknown values ignored; switching `provider` switches `startup.default_template` to `rerun_direct` and back).
+- `GET /direct/destinations`, `POST /direct/destinations {destinations:[{id,label,platform:youtube|facebook|tiktok|custom,target,enabled,link,role,note}]}` (400 + Thai text for a bad/duplicate id; stored in `destinations.json`, 0600, no secrets).
+- `GET /direct/status` → `{provider, mode, main:{active,reconnecting,bitrate_kbps,dropped,dropped_pct,congestion,duration_s}, destinations:[{id,label,platform,state:live|stopped|sent|unknown|reconnecting|missing|skipped,state_th,bitrate_kbps,dropped,link,note}]}`; the same block is in `GET /status` as `direct` while the mode is active.
+- `POST /direct/probe` → plugin check (`{ok,th,targets,version}`); `POST /direct/ready` → `{ok,checks,fails,warnings,plugin_th}` (what preflight `dest_ready` uses).
+- `GET /platform/status` → YouTube/Facebook/TikTok state without secrets. YouTube: `POST /platform/youtube/client` (L) `{client_id,client_secret}`, `POST /platform/youtube/connect` (L) → `{url,redirect_uri,expires_in_s}`, `GET /oauth/youtube/callback` (no key; one-time `state`), `POST /platform/youtube/test|disconnect`. Facebook: `POST /platform/facebook/connect` (L) `{page_id,token}`, `/test`, `/disconnect`. TikTok: `POST /platform/tiktok/key` (L) `{server,key}` or `{clear:true}`, `POST /platform/tiktok/approved {approved}`, `GET /platform/tiktok/prep[?code=]` → copyable title/intro/cover/steps.
+- Flow steps: `dest_prepare`, `dest_start`, `dest_links`, `dest_stop`, `dest_recheck` (template `rerun_direct`); validation rejects `dest_start` without `dest_stop`, `stop_stream` before `dest_stop`, `dest_start` before `start_stream`.
+
 ## Factory reset (v3.8)
 
 Never automatic. GUI: **ตั้งค่า → ตั้งค่าขั้นสูง → คืนค่าโรงงาน**; CLI: `tools/factory_reset.sh [--dry-run] [--data DIR] [--keep-restream-creds]` (app must be stopped; asks for the phrase).

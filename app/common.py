@@ -227,6 +227,17 @@ DEFAULT_CONFIG = {
     },
     'api': {'port': 8765, 'bind': '127.0.0.1', 'lan': False},
     'ssh': {'cache_dir': '', 'cache_max_gb': 50},   # v3.6 SSH storage: local cache for files copied from SSH locations
+    'direct': {                       # v3.9 OBS-direct mode (no Restream): see README "OBS direct"
+        'provider': 'restream',       # 'restream' (default) | 'obs_direct'  (the GUI switches startup.default_template accordingly)
+        'multi': 'builtin',           # 'builtin' = OBS single stream | 'aitum' = Aitum Multistream (websocket vendor) | 'multi_rtmp_sync' = obs-multi-rtmp sync-start
+        'wait_start_s': 90,           # how long dest_start waits for every destination to report running
+        'use_keychain': False,        # macOS: keep secrets in the Keychain instead of <data>/secrets (0600)
+        'youtube': {'privacy': 'public', 'auto_start': True, 'auto_stop': True, 'made_for_kids': False, 'latency': 'normal',
+                    'api_base': 'https://www.googleapis.com', 'auth_url': 'https://accounts.google.com/o/oauth2/v2/auth',
+                    'token_url': 'https://oauth2.googleapis.com/token', 'resolution': '1080p', 'frame_rate': '30fps'},
+        'facebook': {'graph_base': 'https://graph.facebook.com/v25.0', 'key_mode': 'api', 'privacy': 'EVERYONE'},   # key_mode 'api' | 'persistent'
+        'tiktok': {'approved': False, 'key_ttl_s': 7200, 'title_max': 32, 'intro_max': 150},
+    },
     'catalog': '',                    # '' = <data>/stream_list.csv (or .xlsx)
     'startup': {
         'default_template': 'rerun',      # template for plan.csv rows with an empty template column

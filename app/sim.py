@@ -74,10 +74,22 @@ class FakeOBS:
         S(w); call_log('SetCurrentProgramScene', scene=name)
 
     def start_stream(self):
-        w = W(); w['stream'] = True; w['stream_at'] = time.time(); S(w); call_log('StartStream')
+        w = W(); w['stream'] = True; w['stream_at'] = time.time()
+        pl = w.get('plugin') or {}
+        if pl.get('kind') == 'multi_rtmp':
+            for v in (pl.get('targets') or {}).values():
+                if v.get('sync', True):
+                    v['active'] = True; v['since'] = time.time()
+        S(w); call_log('StartStream')
 
     def stop_stream(self):
-        w = W(); w['stream'] = False; S(w); call_log('StopStream')
+        w = W(); w['stream'] = False
+        pl = w.get('plugin') or {}
+        if pl.get('kind') == 'multi_rtmp':
+            for v in (pl.get('targets') or {}).values():
+                if v.get('sync', True):
+                    v['active'] = False
+        S(w); call_log('StopStream')
 
     def set_input(self, name, s):
         w = W(); w['inputs'].setdefault(name, {}).update(s); S(w); call_log('SetInputSettings', input=name)
@@ -134,10 +146,62 @@ class FakeOBS:
             out = {'imageData': 'data:image/png;base64,' + ('SU1BR0U=' if f and _obs_reach(w, f) else 'QkxBTks=')}
         elif t == 'GetVersion':
             out = {'obsVersion': 'sim', 'availableRequests': []}
+        elif t == 'GetStreamStatus':   # v3.9: full status (bitrate source)
+            act = bool(w['stream']); dur = (time.time() - (w.get('stream_at') or time.time())) if act else 0
+            out = {'outputActive': act, 'outputReconnecting': bool(w.get('reconnecting')), 'outputDuration': int(dur * 1000), 'outputCongestion': 0.0,
+                   'outputBytes': int(dur * 100000) if act else 0, 'outputSkippedFrames': int(w.get('skipped', 0)), 'outputTotalFrames': int(dur * 30) + (1 if act else 0)}
+        elif t == 'GetStreamServiceSettings':
+            sv = w.get('service') or {}
+            out = {'streamServiceType': sv.get('type', 'rtmp_custom'), 'streamServiceSettings': {'server': sv.get('server', 'rtmp://sim.example/live'), 'key': sv.get('key', '')}}
+        elif t == 'SetStreamServiceSettings':
+            if w['stream']:
+                raise RuntimeError('cannot change the service while streaming')
+            ss_ = d.get('streamServiceSettings') or {}
+            w['service'] = {'type': d.get('streamServiceType'), 'server': ss_.get('server'), 'key': ss_.get('key')}
+        elif t == 'GetProfileList':
+            out = {'currentProfileName': 'Untitled', 'profiles': ['Untitled']}
+        elif t == 'GetOutputList':
+            out = {'outputs': []}
+        elif t == 'GetOutputStatus':
+            pl = w.get('plugin') or {}; tg = (pl.get('targets') or {}).get(d.get('outputName'))
+            if not (pl.get('expose_outputs') and tg is not None):
+                raise RuntimeError('No output was found with that name')
+            dur = (time.time() - tg.get('since', time.time())) if tg.get('active') else 0
+            out = {'outputActive': bool(tg.get('active')), 'outputReconnecting': False, 'outputDuration': int(dur * 1000), 'outputCongestion': 0.0,
+                   'outputBytes': int(dur * 80000), 'outputSkippedFrames': int(tg.get('skipped', 0)), 'outputTotalFrames': int(dur * 30) + 1}
+        elif t == 'CallVendorRequest':
+            out = self._vendor(w, d)
         else:
             raise RuntimeError('sim: unsupported request ' + t)
-        S(w); call_log(t, **{k: v for k, v in d.items() if k in ('sceneName', 'inputName', 'inputKind', 'sourceName')})
+        S(w)
+        if not (t in ('GetStreamStatus', 'GetOutputStatus', 'GetOutputList', 'GetProfileList', 'GetStreamServiceSettings')
+                or (t == 'CallVendorRequest' and d.get('requestType') in ('get_outputs', 'version'))):
+            call_log(t, **{k: v for k, v in d.items() if k in ('sceneName', 'inputName', 'inputKind', 'sourceName')})
         return out
+
+    def _vendor(self, w, d):
+        pl = w.get('plugin') or {}; vn, rt, rd = d.get('vendorName'), d.get('requestType'), d.get('requestData') or {}
+        if pl.get('fail') or not pl.get('kind') or pl.get('kind') == 'multi_rtmp' or vn != 'aitum-multistream':
+            raise RuntimeError('vendor not found: ' + str(vn))
+        tg = pl.setdefault('targets', {}); r = {}
+        if rt == 'version':
+            r = {'version': '1.0.9'}
+        elif rt == 'get_outputs':
+            r = {'outputs': [dict({'name': n}, **({'active': bool(v.get('active'))} if pl.get('reports_active', True) else {})) for n, v in tg.items()]}
+        elif rt in ('start_output', 'stop_output'):
+            n = rd.get('name')
+            if n not in tg:
+                r = {'success': False, 'error': 'Output not found.'}
+            else:
+                tg[n]['active'] = rt == 'start_output'
+                if rt == 'start_output':
+                    tg[n]['since'] = time.time()
+                r = {'success': True}
+                call_log('Aitum' + ('Start' if rt == 'start_output' else 'Stop'), target=n)
+        else:
+            raise RuntimeError('unknown vendor request')
+        w['plugin'] = pl; S(w)
+        return {'vendorName': vn, 'requestType': rt, 'responseData': r}
 
     def test(self, name=None):
         import obsprofiles

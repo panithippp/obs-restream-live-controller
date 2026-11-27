@@ -18,3 +18,19 @@ The app starts **empty**: no tapes, plan, accounts or secrets. Only the **action
 11. **Go live:** ตั้งค่า → Machine mode: *active + real* (confirmation asked); set the night to *real* and arm it. Emergency: *close channels + stop stream* or *Disarm*.
 12. **Telegram (optional):** create a bot with @BotFather, write the token to `<data>/telegram_token` (chmod 600), message the bot once; the app finds your chat id and sends a test.
 13. **Factory reset:** ตั้งค่า → ตั้งค่าขั้นสูง → *Factory reset* (type `FACTORY RESET`) or `tools/factory_reset.sh [--dry-run]` with the app stopped. Removes tape DB, plan, schedules, text patterns, locations, SSH data, Restream accounts/tokens, Telegram, api key, config, logs; **keeps only the action templates** and defaults. Writes a full verified backup (`<data>.factory_reset_backup_<time>.tar.gz`, 0600) next to the data folder first. Never automatic, refused while a night is live, video/cover files never touched.
+
+## 15. "OBS direct" mode — no Restream (v3.9, optional)
+
+The default stays **Restream**. In OBS-direct mode OBS streams straight to YouTube / Facebook / TikTok. The app sets title, description, cover and key through each platform's API and reads the stream state from OBS. Enable it in **Settings → Stream mode: Restream or OBS direct**; it switches the default template to `rerun_direct` (switch back any time).
+
+Secrets (client secret, tokens, stream keys) are **write-only**: stored 0600 (or in the macOS Keychain if enabled), never shown, never in API replies, logs or notifications, and only accepted from the browser on the machine running the app (127.0.0.1).
+
+**Modes:** *OBS built-in* (one destination; the app pushes server+key via `SetStreamServiceSettings`) · *Aitum Multistream* (per-output start/stop through the `aitum-multistream` websocket vendor — **unverified on macOS**, use "Check readiness" first) · *obs-multi-rtmp sync-start* (every target follows the main stream; the app only READS the plugin config to warn about targets without sync-start and never edits plugin files).
+
+**YouTube (fully automatic):** Google Cloud project → enable YouTube Data API v3 → OAuth consent screen → OAuth client of type *Web application* with the redirect URI shown in Settings → **publish the app (In production)**, otherwise the refresh token expires every 7 days (an "unverified app" screen is normal for single-user use; unverified behaviour) → enter Client ID/Secret in the app, *Connect YouTube*. Each night: reusable stream key, broadcast with title/description/start time, bind, thumbnail (JPG/PNG ≤ 2 MB), watch link, go live once the stream is active, complete at the end. The channel must be enabled for live streaming.
+
+**Facebook Page:** Meta app (you are admin of app and Page), permissions `pages_manage_posts`, `pages_read_engagement`, `pages_show_list`; paste a Page token (or a user token, exchanged for the Page token). Key mode *api* (built-in mode only: new key per live, pushed to OBS) or *persistent* (Page's persistent key typed into the plugin; the app adopts the running live video to set title/description and read the permalink). Thumbnail is best effort. Own-Page/Development-mode without App Review is unverified.
+
+**TikTok (semi-manual):** no public API for title/cover/key and the account must be approved by TikTok for software streaming (not yet, so the app shows "not approved" and skips it). Prep sheet with copy buttons (title ≤ 32, intro ≤ 150, cover path), paste-key field (short validity, 0600, never shown, wiped after the live).
+
+**Flow & end order:** prepare destinations → preflight (`dest_ready`) → start stream → start outputs / go live → links + share text → … → stop each output → stop main stream → recheck and end platform broadcasts. **Factory reset** also wipes `destinations.json`, `platform/`, `secrets/` and the matching Keychain items (never plugin files).

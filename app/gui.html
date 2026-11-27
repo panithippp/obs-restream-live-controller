@@ -43,6 +43,8 @@ input,select,textarea{font:inherit;padding:4px;border:1px solid #ccc;border-radi
 .pvt{background:#fff;border:2px solid #457b9d;border-radius:8px;padding:10px;position:sticky;top:8px}.pvt .tt{font-size:17px;font-weight:bold;margin:4px 0;word-break:break-word}.pvt pre{max-height:260px;margin:4px 0;background:#f8fbff}
 .dfo{background:#fdecea;white-space:pre-wrap}.dfn{background:#eafaf1;white-space:pre-wrap}.tdb-thumb{max-width:100%;max-height:170px;border:1px solid #ccc;border-radius:6px;display:block;margin-top:4px;background:#eee}
 .fpfile{padding:4px 8px;cursor:pointer;font-size:13px;border-bottom:1px solid #eee}.fpfile:hover{background:#e6f0fa}
+.dir td,.dir th{font-size:13px}.dir .st{display:inline-block;border-radius:10px;padding:1px 9px;color:#fff;background:#888;white-space:nowrap}.dir .st.live{background:#2e8b57}.dir .st.sent,.dir .st.unknown,.dir .st.reconnecting{background:#d68910}.dir .st.missing{background:#b3261e}
+.pcard{border:1px solid #dde5ee;border-radius:8px;padding:8px 10px;margin:8px 0;background:#fbfdff}.pcard h4{margin:0 0 4px}.secf{font-family:monospace}.cpy{display:flex;gap:6px;align-items:flex-start;margin:4px 0}.cpy pre{flex:1;margin:0;white-space:pre-wrap}
 </style></head><body>
 <header><b>RERUN ควบคุมไลฟ์</b><span id="hdr"></span>
 <nav><button data-t="live" class="on">คืนนี้</button><button data-t="plan">แผนล่วงหน้า</button><button data-t="sch">ตารางไลฟ์</button><button data-t="flow">แอ็กชัน</button><button data-t="scn">ฉาก OBS</button><button data-t="loc">ที่เก็บวิดีโอ</button><button data-t="tdb">ฐานข้อมูลเทป</button><button data-t="tpl">แม่แบบข้อความ</button><button data-t="set">ตั้งค่า</button></nav></header>
@@ -50,6 +52,8 @@ input,select,textarea{font:inherit;padding:4px;border:1px solid #ccc;border-radi
 <section id="live" class="on">
  <div class="card"><h3>คืนปัจจุบัน</h3><div id="nightinfo">กำลังโหลด…</div></div>
  <div class="card"><h3>สถานะสด</h3><div id="livebox"></div></div>
+ <div class="card dir" id="dircard" style="display:none"><h3>สถานะปลายทาง (โหมด OBS ตรง — ไม่ใช้ Restream) <span class="small" id="dir_mode"></span></h3>
+  <div class="kpi" id="dir_main"></div><div class="small" id="dir_msg"></div><table id="dir_tbl"></table></div>
  <div class="card rsp" id="rspcard"><h3>สถานะช่องสด Restream <span class="small" id="rsp_acc"></span></h3>
   <div class="small" id="rsp_src">กำลังโหลด…</div>
   <div class="kpi" id="rsp_ingest"></div>
@@ -318,7 +322,38 @@ input,select,textarea{font:inherit;padding:4px;border:1px solid #ccc;border-radi
  <details class="card"><summary><b>ตั้งค่าขั้นสูง</b> (ท้ายคำอธิบาย, ข้อความตอนลิงก์ยังไม่มา, คำแก้คำผิด)</summary>
   <div id="tplbox"></div><button class="b p" onclick="saveTpl()">บันทึกค่าขั้นสูง</button> <span id="tplout" class="small"></span></details>
 </section>
-<section id="set"><div class="card" id="rscard"><h3>ตั้งค่า Restream (หลายบัญชี)</h3>
+<section id="set"><div class="card dir" id="dircfg"><h3>โหมดสตรีม: Restream หรือ OBS ตรง (v3.9)</h3>
+ <p class="small">ค่าเริ่มต้นคือ <b>Restream</b> (ไม่เปลี่ยนอะไร). โหมด <b>OBS ตรง</b> = OBS ส่งตรงไปยัง YouTube / Facebook / TikTok ไม่ผ่าน Restream — แอปตั้งชื่อ คำอธิบาย ปก และคีย์ผ่าน API ของแต่ละแพลตฟอร์ม แล้วอ่านสถานะจาก OBS. รหัสลับทุกอย่าง “เขียนอย่างเดียว” — ไม่แสดงกลับ ไม่ส่งออก API.</p>
+ <div class="grid"><div><label>ผู้ให้บริการสตรีม</label><select id="dc_prov"><option value="restream">Restream (ค่าเริ่มต้น)</option><option value="obs_direct">OBS ตรง (ไม่ใช้ Restream)</option></select></div>
+  <div><label>วิธีส่งหลายช่อง</label><select id="dc_multi"></select></div>
+  <div><label>รอปลายทางขึ้นสถานะส่งสัญญาณ (วินาที)</label><input id="dc_wait" type="number" min="10" max="600"></div>
+  <div><label>เก็บรหัสลับใน Keychain (macOS)</label><select id="dc_kc"><option value="0">ไม่ (ไฟล์ 0600)</option><option value="1">ใช่</option></select></div></div>
+ <button class="b p" onclick="dirCfgSave()">บันทึกโหมด</button> <span id="dc_msg" class="small"></span>
+ <div id="dc_issues" class="small"></div>
+ <h4>ปลายทาง (Destinations)</h4>
+ <table id="dc_dest"></table>
+ <button class="b" onclick="dirDestAdd()">+ เพิ่มปลายทาง</button> <button class="b p" onclick="dirDestSave()">บันทึกปลายทาง</button> <button class="b" onclick="dirReady()">ตรวจความพร้อม (ปลั๊กอิน/บัญชี)</button> <span id="dd_msg" class="small"></span>
+ <pre id="dd_ready" style="display:none"></pre>
+ <p class="small">โหมด Aitum: ช่อง “ชื่อเอาต์พุตใน Aitum” ต้องตรงกับชื่อที่ตั้งในปลั๊กอิน. คีย์ YouTube/Facebook ที่ใช้โหมดสตรีมในตัว แอปใส่ให้ OBS เอง.</p>
+ <div class="pcard" id="pc_yt"><h4>YouTube (Data API)</h4><div class="small" id="yt_st"></div>
+  <div class="grid"><div><label>Client ID</label><input id="yt_cid" class="secf" autocomplete="off" placeholder="เขียนอย่างเดียว"></div>
+   <div><label>Client Secret</label><input id="yt_cs" type="password" class="secf" autocomplete="new-password" placeholder="เขียนอย่างเดียว"></div>
+   <div><label>ความเป็นส่วนตัวของไลฟ์</label><select id="yt_priv"><option value="public">สาธารณะ</option><option value="unlisted">ไม่แสดงในรายการ</option><option value="private">ส่วนตัว</option></select></div></div>
+  <div class="small">Redirect URI ที่ต้องเพิ่มใน Google Cloud (OAuth client แบบ Web): <span class="rsurl" id="yt_ru"></span><br>⚠ ถ้าโปรเจกต์อยู่โหมด “Testing” โทเคนจะหมดอายุทุก 7 วัน — ให้กด Publish app (ขึ้นคำเตือน “unverified” เป็นเรื่องปกติสำหรับใช้คนเดียว)</div>
+  <button class="b" onclick="ytSaveClient()">บันทึก Client</button> <button class="b p" onclick="ytConnect()">เชื่อม YouTube</button> <button class="b" onclick="ytTest()">ทดสอบ</button> <button class="b d" onclick="ytDisc()">ตัดการเชื่อมต่อ</button> <span id="yt_msg" class="small"></span></div>
+ <div class="pcard" id="pc_fb"><h4>Facebook (เพจ — Graph API)</h4><div class="small" id="fb_st"></div>
+  <div class="grid"><div><label>Page ID (ตัวเลข)</label><input id="fb_pid" autocomplete="off"></div>
+   <div><label>โทเคน (Page หรือ User token)</label><input id="fb_tok" type="password" class="secf" autocomplete="new-password" placeholder="เขียนอย่างเดียว"></div>
+   <div><label>คีย์สตรีม</label><select id="fb_mode"><option value="api">สร้างใหม่ทุกไลฟ์ผ่าน API (โหมด OBS สตรีมในตัวเท่านั้น)</option><option value="persistent">คีย์ถาวรของเพจ (ใส่ในปลั๊กอินเอง)</option></select></div></div>
+  <div class="small">สิทธิ์ที่ต้องมี: pages_manage_posts, pages_read_engagement, pages_show_list. ปกบน Facebook เป็นแบบ “ลองทำ” (อาจไม่ขึ้น).</div>
+  <button class="b p" onclick="fbConnect()">เชื่อม/บันทึก</button> <button class="b" onclick="fbTest()">ทดสอบ</button> <button class="b d" onclick="fbDisc()">ตัดการเชื่อมต่อ</button> <span id="fb_msg" class="small"></span></div>
+ <div class="pcard" id="pc_tk"><h4>TikTok (กึ่งอัตโนมัติ)</h4><div class="small" id="tk_st"></div>
+  <p class="small">TikTok ไม่มี API ตั้งชื่อ/ปก/คีย์ — แอปเตรียมข้อความ+ปกให้คัดลอก และรับคีย์ที่วาง (ใช้ได้ไม่กี่ชั่วโมง เก็บแบบ 0600 ไม่แสดงกลับ). บัญชียังต้องได้รับอนุมัติจาก TikTok ให้สตรีมจากซอฟต์แวร์ก่อน.</p>
+  <label class="chk"><input type="checkbox" id="tk_appr" onchange="tkApproved()"> TikTok อนุมัติบัญชีนี้ให้สตรีมจากซอฟต์แวร์แล้ว</label>
+  <div class="grid"><div><label>Server URL</label><input id="tk_srv" class="secf" autocomplete="off" placeholder="rtmps://…"></div><div><label>Stream Key (วางใหม่ทุกไลฟ์)</label><input id="tk_key" type="password" class="secf" autocomplete="new-password" placeholder="เขียนอย่างเดียว"></div></div>
+  <button class="b p" onclick="tkSaveKey()">บันทึกคีย์</button> <button class="b" onclick="tkClear()">ลบคีย์</button> <button class="b" onclick="tkPrep()">ชีตเตรียมไลฟ์ (คัดลอก)</button> <span id="tk_msg" class="small"></span>
+  <div id="tk_prep"></div></div></div>
+<div class="card" id="rscard"><h3>ตั้งค่า Restream (หลายบัญชี)</h3>
  <p class="small">ให้ผู้ใช้อื่นนำบัญชี Restream ของตัวเองมาใช้กับโปรแกรมนี้ได้: สร้างแอป developer ของตัวเองที่ Restream แล้วใส่ Client ID / Client Secret ที่นี่ → กด "เชื่อมต่อบัญชี Restream" → เลือก show และช่อง ระบบใช้ได้ทีละ <b>บัญชีที่ใช้งาน (★)</b> เท่านั้น</p>
  <div id="rs_active" class="small"></div>
  <table class="rsacc" id="rs_tbl"></table>
@@ -387,7 +422,7 @@ function get(u,txt){return fetch(u,{headers:H}).then(authOk).then(r=>txt?r.text(
 function post(u,b,ct){return fetch(u,{method:'POST',headers:ct?{'X-API-Key':KEY,'Content-Type':ct}:H,body:ct?b:JSON.stringify(b)}).then(authOk).then(r=>r.json()).then(j=>{out('actout',j);if(j&&j.error_th)alert(j.error_th);refresh();return j})}
 function out(id,j){$(id).textContent=typeof j=='string'?j:JSON.stringify(j,null,1)}
 function esc(s){return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');if(b.dataset.t=='loc')loadLoc();if(b.dataset.t=='tdb')tdbOpen();if(b.dataset.t=='tpl')openTpl();if(b.dataset.t=='plan')loadFO().then(planChk);if(b.dataset.t=='sch')loadSch();if(b.dataset.t=='flow')flowMode('queue');if(b.dataset.t=='scn')loadScenes();if(b.dataset.t=='set'){loadStartup();rsLoad()}});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');if(b.dataset.t=='loc')loadLoc();if(b.dataset.t=='tdb')tdbOpen();if(b.dataset.t=='tpl')openTpl();if(b.dataset.t=='plan')loadFO().then(planChk);if(b.dataset.t=='sch')loadSch();if(b.dataset.t=='flow')flowMode('queue');if(b.dataset.t=='scn')loadScenes();if(b.dataset.t=='set'){loadStartup();rsLoad();dirCfgLoad()}});
 function lockPill(L){if(!L||L.error)return '';const k=(L.host||'')+':'+(L.port||'');
  if(!L.held)return `<span class="pill green" title="${esc(L.message_th)}">OBS ${esc(k)} ว่าง</span>`;
  return L.mine?`<span class="pill amber" title="${esc(L.message_th)}">🔒 OBS: โปรแกรมนี้ (${esc(L.purpose)})</span>`:`<span class="pill red" title="${esc(L.message_th)}">🔒 OBS ถูกควบคุมโดย ${esc(L.owner)}</span>`}
@@ -412,6 +447,7 @@ function refresh(){get('/status').then(s=>{
  const ch=Object.values(s.channels||{}).map(c=>`${c.name}: ${c.active?'<b style="color:#c0392b">เปิด</b>':'ปิด'}`).join(' · ');
  $('livebox').innerHTML=`OBS: ${o.reachable?'เชื่อมต่อได้':'เชื่อมต่อไม่ได้ '+esc(o.error||'')} · สตรีม ${st.outputActive?'<b style="color:#c0392b">ออนแอร์</b>':'ไม่ได้สตรีม'} · ฉาก ${esc(o.scene)} · วิดีโอ ${esc(m.mediaState||'-')} ${m.mediaCursor?Math.round(m.mediaCursor/1000)+'/'+Math.round(m.mediaDuration/1000)+' วิ':''}<br>ช่อง: ${ch||'-'} ${s.channels_error?'<span class="warn">'+esc(s.channels_error)+'</span>':''}<br>โทเคน: ${esc(s.token.saved_by)} fp ${esc(s.token.access_fp)} เหลือ ${Math.round((s.token.access_remaining_s||0)/60)} นาที · Webhook: ${s.notify.webhook_configured?'ตั้งแล้ว':'<span class="warn">ยังไม่ได้ตั้ง</span>'} (ค้างส่ง ${s.notify.pending})`;
  $('plantbl').innerHTML='<tr><th>วันที่</th><th>เริ่ม</th><th>รหัส</th><th>เทป</th><th>เปิดใช้</th><th>ทดลอง</th><th>สถานะ</th><th></th></tr>'+s.plan.map(p=>`<tr><td>${p.date}</td><td>${p.start}</td><td>${p.code}</td><td>${p.tape_code}</td><td>${p.enabled=='1'?'✓':'-'}</td><td>${p.dry_run=='0'?'จริง':'ทดลอง'}</td><td>${p.state||'-'}</td><td><button class="b" onclick="editPlan('${p.code}')">แก้ไข</button><button class="b" onclick="preview('${p.code}')">ตัวอย่าง</button><button class="b d" onclick="delPlan('${p.code}')">ลบ</button></td></tr>`).join('');
+ if(s.direct)dirDraw(s.direct);else{window.DIRECT_ON=false;$('dircard').style.display='none';$('rspcard').style.display=''}
  $('setbox').textContent=JSON.stringify({host:s.host,role:s.host_role,token:s.token,notify:s.notify},null,1);
 }).catch(e=>{$('hdr').innerHTML='<span class="pill red">เชื่อมต่อโปรแกรมไม่ได้</span>'})}
 function preview(c){get('/plan/preview?code='+c).then(p=>out('prev',p.error?p:`ชื่อเรื่อง:\n${p.title}\n\nคำอธิบาย:\n${p.description}\n\nข้อความวิ่ง:\n${p.scroll_text}\n\nวิดีโอ: ${p.video_resolved} (${p.video_location})\nปก: ${p.cover_resolved}\n\nข้อความแชร์ (ตัวอย่าง):\n${p.share_template}\n\nคำเตือน: ${p.warnings.join(' | ')||'ไม่มี'}`))}
@@ -745,7 +781,7 @@ Promise.all([loadFO(),loadVD(),loadAO(),loadTplList()]).then(initForms);
 function dur(s){if(s==null)return '-';s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+' ชม. ':'')+m+' นาที '+(s%60)+' วิ'}
 function v(x,u){return (x==null||x==='')?'-':x+(u||'')}
 let rspT=null;
-function rspLoad(){if(document.hidden||!$('live').classList.contains('on'))return;get('/restream/status').then(p=>{
+function rspLoad(){if(window.DIRECT_ON||document.hidden||!$('live').classList.contains('on'))return;get('/restream/status').then(p=>{
  if(p.error){$('rsp_src').textContent=p.error_th||p.error;return}
  const ig=p.ingest||{},s=p.sources||{};
  $('rsp_acc').textContent='— บัญชี: '+(p.account.label||'')+(p.account.username?' ('+p.account.username+')':'');
@@ -983,5 +1019,50 @@ function modeSave(){const real=$('md_dry').value=='0',act=$('md_role').value=='a
  const b={host_role:$('md_role').value,global_dry_run:!real,token_refresher:$('md_ref').value=='1',confirm:'SWAP'};
  sj('POST','/config',b).then(({s,j})=>{$('md_msg').innerHTML=s==200?'<span class="ok">บันทึกแล้ว</span>':'<span class="warn">'+esc(j.error||'')+'</span>';refresh()})}
 refresh();loadProf();setInterval(refresh,5000);rspStart();omLoad();modeLoad();cpList();setInterval(cpPoll,6000);
+
+// ---------- v3.9: โหมด OBS ตรง ----------
+let DC=null,DD=[];window.DIRECT_ON=false;
+function dsj(m,u,b){return fetch(u,{method:m,headers:H,body:b?JSON.stringify(b):undefined}).then(authOk).then(r=>r.json().then(j=>({s:r.status,j})))}
+function dmsg(id,r,okt){$(id).innerHTML=r.s==200?'<span class="ok">'+esc(okt||'เรียบร้อย')+'</span>':'<span class="warn">'+esc(r.j.error_th||r.j.error||'ผิดพลาด')+'</span>'}
+function dirCfgLoad(){return Promise.all([get('/direct/config'),get('/platform/status')]).then(([c,p])=>{DC=c;DD=c.destinations||[];
+ $('dc_prov').value=c.config.provider;$('dc_multi').innerHTML=Object.entries(c.modes).map(([k,v])=>opt(k,v,k==c.config.multi)).join('');
+ $('dc_wait').value=c.config.wait_start_s;$('dc_kc').value=c.config.use_keychain?'1':'0';$('dc_kc').disabled=!p.secrets.keychain_available;
+ $('yt_priv').value=c.config.youtube.privacy||'public';$('fb_mode').value=c.config.facebook.key_mode||'api';$('tk_appr').checked=!!c.config.tiktok.approved;
+ dirIssues(c.issues);dirDestDraw();dirPlat(p)}).catch(()=>{})}
+function dirIssues(i){i=i||{errors:[],warnings:[]};$('dc_issues').innerHTML=(i.errors||[]).map(x=>'<div class="warn">✗ '+esc(x)+'</div>').join('')+(i.warnings||[]).map(x=>'<div>⚠ '+esc(x)+'</div>').join('')}
+function dirPlat(p){const y=p.youtube,f=p.facebook,t=p.tiktok;
+ $('yt_ru').textContent=y.redirect_uri;
+ $('yt_st').innerHTML=(y.client_saved?'Client บันทึกแล้ว (ซ่อน)':'<span class="warn">ยังไม่ได้ใส่ Client ID/Secret</span>')+' · '+(y.connected?'<b class="ok">เชื่อมแล้ว</b> ช่อง: '+esc(y.channel||'-'):'<span class="warn">ยังไม่ได้เชื่อม</span>')+(y.reconnect_needed?' · <b class="warn">ต้องเชื่อมใหม่ (โทเคนใช้ไม่ได้)</b>':'');
+ $('fb_st').innerHTML=f.connected?'<b class="ok">เชื่อมแล้ว</b> เพจ: '+esc(f.page_name||f.page_id)+' (โทเคนซ่อน)'+(f.reconnect_needed?' · <b class="warn">โทเคนหมดอายุ — ใส่ใหม่</b>':''):'<span class="warn">ยังไม่ได้เชื่อม</span>';
+ if(f.page_id&&!$('fb_pid').value)$('fb_pid').value=f.page_id;
+ $('tk_st').innerHTML='<b>'+(t.eligibility.state=='approved'?'<span class="ok">อนุมัติแล้ว (ผู้ใช้ยืนยัน)</span>':'<span class="warn">ยังไม่ได้รับอนุมัติจาก TikTok</span>')+'</b> · '+esc(t.eligibility.th)+'<br>'+esc(t.key.th)}
+function dirDestDraw(){const P=DC.platforms;$('dc_dest').innerHTML='<tr><th>รหัส</th><th>ชื่อที่แสดง</th><th>แพลตฟอร์ม</th><th>ชื่อเอาต์พุตใน Aitum</th><th>ลิงก์ (ถ้าตั้งเอง)</th><th>เปิด</th><th></th></tr>'+DD.map((d,i)=>`<tr><td><input value="${qa(d.id)}" size="8" onchange="DD[${i}].id=this.value"></td><td><input value="${qa(d.label)}" onchange="DD[${i}].label=this.value"></td><td><select onchange="DD[${i}].platform=this.value">${Object.entries(P).map(([k,v])=>opt(k,v,k==d.platform)).join('')}</select></td><td><input value="${qa(d.target)}" size="12" onchange="DD[${i}].target=this.value"></td><td><input value="${qa(d.link)}" onchange="DD[${i}].link=this.value"></td><td><input type="checkbox" ${d.enabled?'checked':''} onchange="DD[${i}].enabled=this.checked"></td><td><button class="b d" onclick="DD.splice(${i},1);dirDestDraw()">ลบ</button></td></tr>`).join('')}
+function dirDestAdd(){const n=DD.length+1;DD.push({id:'dest'+n,label:'ปลายทาง '+n,platform:'youtube',target:'',enabled:true,link:''});dirDestDraw()}
+function dirDestSave(){dsj('POST','/direct/destinations',{destinations:DD}).then(r=>{dmsg('dd_msg',r,'บันทึกปลายทางแล้ว');if(r.s==200){DD=r.j.destinations;dirIssues(r.j.issues);dirDestDraw()}})}
+function dirCfgSave(){const b={provider:$('dc_prov').value,multi:$('dc_multi').value,wait_start_s:+$('dc_wait').value||90,use_keychain:$('dc_kc').value=='1',youtube:{privacy:$('yt_priv').value},facebook:{key_mode:$('fb_mode').value}};
+ if(b.provider=='obs_direct'&&!confirm('เปลี่ยนเป็นโหมด OBS ตรง? แม่แบบเริ่มต้นจะเป็น rerun_direct (ไม่ใช้ Restream). เปลี่ยนกลับได้ทุกเมื่อ'))return;
+ dsj('POST','/direct/config',b).then(r=>{dmsg('dc_msg',r,'บันทึกแล้ว (แม่แบบเริ่มต้น: '+((r.j||{}).default_template||'')+')');if(r.s==200)dirIssues(r.j.issues);dirCfgLoad();refresh()})}
+function dirReady(){$('dd_ready').style.display='';$('dd_ready').textContent='กำลังตรวจ…';dsj('POST','/direct/ready',{}).then(r=>{const j=r.j;$('dd_ready').textContent=(j.ok?'✓ พร้อม':'✗ ยังไม่พร้อม: '+(j.fails||[]).join(', '))+'\n'+(j.plugin_th||'')+'\n'+(j.warnings||[]).map(x=>'• '+x).join('\n')})}
+function ytSaveClient(){dsj('POST','/platform/youtube/client',{client_id:$('yt_cid').value,client_secret:$('yt_cs').value}).then(r=>{dmsg('yt_msg',r,'บันทึก Client แล้ว (ซ่อน)');$('yt_cid').value='';$('yt_cs').value='';dirCfgLoad()})}
+function ytConnect(){dsj('POST','/platform/youtube/connect',{}).then(r=>{if(r.s!=200){dmsg('yt_msg',r);return}window.open(r.j.url,'_blank');$('yt_msg').innerHTML='<span class="ok">เปิดหน้า Google แล้ว — อนุญาตแล้วกลับมาหน้านี้ (ลิงก์ใช้ได้ '+Math.round(r.j.expires_in_s/60)+' นาที)</span>';setTimeout(dirCfgLoad,15000)})}
+function ytTest(){dsj('POST','/platform/youtube/test',{}).then(r=>{dmsg('yt_msg',r,'เชื่อมได้ ช่อง: '+(r.j.channel||''));dirCfgLoad()})}
+function ytDisc(){if(confirm('ตัดการเชื่อมต่อ YouTube (ลบโทเคนในเครื่องนี้)?'))dsj('POST','/platform/youtube/disconnect',{}).then(r=>{dmsg('yt_msg',r,'ตัดแล้ว');dirCfgLoad()})}
+function fbConnect(){dsj('POST','/platform/facebook/connect',{page_id:$('fb_pid').value,token:$('fb_tok').value}).then(r=>{dmsg('fb_msg',r,'เชื่อมเพจแล้ว');$('fb_tok').value='';if(r.s==200)dsj('POST','/direct/config',{facebook:{key_mode:$('fb_mode').value}}).then(()=>dirCfgLoad());else dirCfgLoad()})}
+function fbTest(){dsj('POST','/platform/facebook/test',{}).then(r=>{dmsg('fb_msg',r,'เชื่อมได้ เพจ: '+(r.j.page||''));dirCfgLoad()})}
+function fbDisc(){if(confirm('ตัดการเชื่อมต่อ Facebook (ลบโทเคน)?'))dsj('POST','/platform/facebook/disconnect',{}).then(r=>{dmsg('fb_msg',r,'ตัดแล้ว');dirCfgLoad()})}
+function tkApproved(){dsj('POST','/platform/tiktok/approved',{approved:$('tk_appr').checked}).then(()=>dirCfgLoad())}
+function tkSaveKey(){dsj('POST','/platform/tiktok/key',{server:$('tk_srv').value,key:$('tk_key').value}).then(r=>{dmsg('tk_msg',r,'บันทึกคีย์แล้ว (ซ่อน)');$('tk_key').value='';$('tk_srv').value='';dirCfgLoad()})}
+function tkClear(){dsj('POST','/platform/tiktok/key',{clear:true}).then(r=>{dmsg('tk_msg',r,'ลบคีย์แล้ว');dirCfgLoad()})}
+function cpyEl(id){const t=$(id).textContent;navigator.clipboard.writeText(t).then(()=>{$('tk_msg').innerHTML='<span class="ok">คัดลอกแล้ว</span>'}).catch(()=>{const r=document.createRange();r.selectNodeContents($(id));const s=getSelection();s.removeAllRanges();s.addRange(r)})}
+function tkPrep(){get('/platform/tiktok/prep').then(p=>{if(p.error){$('tk_prep').innerHTML='<div class="warn">'+esc(p.error_th||p.error)+'</div>';return}
+ $('tk_prep').innerHTML=`<div class="pwbox"><b>ชีตเตรียมไลฟ์ TikTok</b><div class="cpy"><pre id="tkp_t">${esc(p.title)}</pre><button class="b" onclick="cpyEl('tkp_t')">คัดลอกชื่อ</button></div><div class="small">ชื่อ ${p.title_len}/${p.title_max}</div>
+ <div class="cpy"><pre id="tkp_i">${esc(p.intro)}</pre><button class="b" onclick="cpyEl('tkp_i')">คัดลอกคำแนะนำ</button></div><div class="small">คำแนะนำ ${p.intro_len}/${p.intro_max}</div>
+ <div class="cpy"><pre id="tkp_c">${esc(p.cover_file||'(ไม่พบไฟล์ปก)')}</pre><button class="b" onclick="cpyEl('tkp_c')">คัดลอกที่อยู่ไฟล์ปก</button></div>
+ <ol>${p.steps_th.map(x=>'<li>'+esc(x)+'</li>').join('')}</ol><div class="small">${esc(p.key.th)}</div></div>`})}
+function dirDraw(d){window.DIRECT_ON=true;$('dircard').style.display='';$('rspcard').style.display='none';const m=d.main||{};
+ $('dir_mode').textContent='— '+(d.mode_th||d.mode||'');
+ $('dir_main').innerHTML=m.error?'':[['สตรีมหลัก (OBS)',m.reconnecting?'กำลังเชื่อมต่อใหม่':m.active?'ออนแอร์':'ไม่ได้สตรีม'],['บิตเรต',m.bitrate_kbps==null?'-':m.bitrate_kbps+' kbps'],['เฟรมหลุด',(m.dropped||0)+' ('+(m.dropped_pct||0)+'%)'],['ความแออัด',m.congestion==null?'-':Math.round(m.congestion*100)+'%'],['ระยะเวลา',m.duration_s?Math.floor(m.duration_s/60)+' นาที':'-']].map(x=>`<div><b>${esc(x[1])}</b><span>${esc(x[0])}</span></div>`).join('');
+ $('dir_msg').innerHTML=d.error_th?'<span class="warn">'+esc(d.error_th)+'</span>':'อัปเดต '+esc((d.at||'').slice(11,19));
+ $('dir_tbl').innerHTML='<tr><th>ปลายทาง</th><th>แพลตฟอร์ม</th><th>สถานะ</th><th>บิตเรตออก</th><th>เฟรมหลุด</th><th>ลิงก์ดู</th><th>หมายเหตุ</th></tr>'+(d.destinations||[]).map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.platform_th)}</td><td><span class="st ${esc(r.state)}">${esc(r.state_th||r.state)}</span></td><td>${r.bitrate_kbps==null?'-':r.bitrate_kbps+' kbps'}</td><td>${r.dropped==null?'-':r.dropped+' ('+r.dropped_pct+'%)'}</td><td>${r.link?'<a href="'+qa(r.link)+'" target="_blank" rel="noopener">เปิด</a>':'-'}</td><td class="small">${esc(r.note||'')}</td></tr>`).join('')}
 if(location.hash){const b=document.querySelector('nav button[data-t="'+location.hash.slice(1)+'"]');if(b)setTimeout(()=>b.click(),300)}
 </script></body></html>

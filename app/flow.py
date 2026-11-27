@@ -41,6 +41,12 @@ STEP_TYPES = {
     'collect_links':     {'group': 'Restream', 'th': 'เก็บลิงก์ + ข้อความแชร์', 'params': {'giveup_s': 600}},
     'recheck_off':       {'group': 'Restream', 'th': 'ตรวจซ้ำว่าช่องยังปิด', 'params': {}},
     'token_check':       {'group': 'Restream', 'th': 'ตรวจ/ต่ออายุโทเคน', 'params': {'min_remaining_s': 1800}},
+    # OBS direct (v3.9, no Restream)
+    'dest_prepare':      {'group': 'OBS ตรง', 'th': 'เตรียมปลายทาง (ชื่อ/คำอธิบาย/ปก/คีย์ ผ่าน API ของแพลตฟอร์ม)', 'params': {'retry_for_s': 900}},
+    'dest_start':        {'group': 'OBS ตรง', 'th': 'เริ่มปลายทาง (หลังเริ่มสตรีม) + ขึ้นไลฟ์ฝั่งแพลตฟอร์ม', 'params': {'wait_start_s': 0}},
+    'dest_links':        {'group': 'OBS ตรง', 'th': 'เก็บลิงก์ชม + ข้อความแชร์ (OBS ตรง)', 'params': {'giveup_s': 600}},
+    'dest_stop':         {'group': 'OBS ตรง', 'th': 'หยุดปลายทางรายช่อง (ก่อนหยุดสตรีมหลัก)', 'params': {}},
+    'dest_recheck':      {'group': 'OBS ตรง', 'th': 'ตรวจซ้ำว่าหยุดจริง + ปิดไลฟ์ฝั่งแพลตฟอร์ม', 'params': {}},
     # General
     'notify':            {'group': 'ทั่วไป', 'th': 'แจ้งเตือน (webhook ถึงบอท)', 'params': {'event': 'info', 'message': ''}},
     'wait':              {'group': 'ทั่วไป', 'th': 'รอ (ไม่ทำอะไร)', 'params': {'seconds': 0}},
@@ -82,6 +88,13 @@ ACTION_UI = {
     'collect_links': {'desc': 'เก็บลิงก์ไลฟ์ของแต่ละช่องและสร้างข้อความแชร์', 'fields': [_NUM('giveup_s', 'ยอมแพ้หลัง (วินาที)')]},
     'recheck_off': {'desc': 'ตรวจซ้ำอีกครั้งว่าทุกช่องยังปิดอยู่', 'fields': []},
     'token_check': {'desc': 'ตรวจโทเคน Restream และต่ออายุถ้าเหลือน้อย', 'fields': [_NUM('min_remaining_s', 'ต่ออายุเมื่อเหลือน้อยกว่า (วินาที)')]},
+    'dest_prepare': {'desc': 'โหมด OBS ตรง: ก่อนไลฟ์ สร้าง/ตั้งชื่อ+คำอธิบาย+ปกบน YouTube/Facebook ตามปลายทางที่เปิดใช้ และใส่คีย์ให้ OBS (โหมดสตรีมในตัว). TikTok ทำมือ',
+                     'fields': [_NUM('retry_for_s', 'ลองใหม่นานสุด (วินาที)')]},
+    'dest_start': {'desc': 'โหมด OBS ตรง: หลังเริ่มสตรีมหลัก สั่งปลายทางรายช่อง (Aitum) แล้วรอทุกช่องรายงานว่ากำลังส่ง จากนั้นสั่งขึ้นไลฟ์ฝั่งแพลตฟอร์ม',
+                   'fields': [_NUM('wait_start_s', 'รอนานสุด (วินาที, 0 = ใช้ค่าตั้งค่า)')]},
+    'dest_links': {'desc': 'โหมด OBS ตรง: เก็บลิงก์ชมของแต่ละปลายทางและสร้างข้อความแชร์ (TikTok/อื่น ๆ ใช้ลิงก์ที่ตั้งเอง)', 'fields': [_NUM('giveup_s', 'ยอมแพ้หลัง (วินาที)')]},
+    'dest_stop': {'desc': 'โหมด OBS ตรง: หยุดปลายทางรายช่อง (Aitum) และยืนยัน — ต้องมาก่อน “หยุดสตรีม” เสมอ', 'fields': []},
+    'dest_recheck': {'desc': 'โหมด OBS ตรง: ตรวจซ้ำว่าสตรีมหลักและทุกปลายทางหยุดจริง แล้วปิดไลฟ์ฝั่ง YouTube/Facebook', 'fields': []},
     'notify': {'desc': 'ส่งข้อความแจ้งเตือนไปที่ webhook ของบอท (เหตุการณ์ problem/error ส่งเข้า Telegram ด้วย)',
                'fields': [{'key': 'event', 'label': 'ชนิดเหตุการณ์', 'kind': 'select', 'options': 'notify_events'}, {'key': 'message', 'label': 'ข้อความ', 'kind': 'var'}]},
     'wait': {'desc': 'รอเฉยๆ (ไม่ทำอะไร) ใช้เว้นระยะหรือเป็นจุดหมายเหตุ', 'fields': [_NUM('seconds', 'รอ (วินาที)'), {'key': 'note', 'label': 'บันทึกช่วยจำ', 'kind': 'text'}]},
@@ -95,9 +108,10 @@ FLOW_VARS = {'code': 'รหัสไลฟ์ (ปปดดวว)', 'date': '�
              'cover_text': 'ข้อความบนปก'}
 NOTIFY_EVENTS = [('info', 'ข้อมูลทั่วไป (webhook)'), ('problem', 'แจ้งปัญหา (webhook + Telegram)'), ('error', 'ข้อผิดพลาด (webhook + Telegram)'), ('test', 'ทดสอบ (webhook + Telegram)')]
 CHECK_NAMES = [('obs_reachable', 'OBS เชื่อมต่อได้ (เช็กเสมอ)'), ('obs_idle', 'OBS ยังไม่ได้สตรีม'), ('files', 'ไฟล์วิดีโอ/ปกมีอยู่จริง'),
-               ('channels_all_off', 'ทุกช่องปิดอยู่'), ('token', 'โทเคน Restream ใช้ได้')]
+               ('channels_all_off', 'ทุกช่องปิดอยู่'), ('token', 'โทเคน Restream ใช้ได้'),
+               ('dest_ready', 'ปลายทาง OBS ตรงพร้อม (ปลั๊กอิน/บัญชี/คีย์)')]
 ON_FAIL = [('warn', 'เตือนอย่างเดียว (ทำต่อ)'), ('stop', 'หยุด — ยกเลิกไลฟ์คืนนั้น')]
-GROUP_TH = {'OBS': 'OBS', 'Restream': 'Restream', 'ทั่วไป': 'ทั่วไป'}
+GROUP_TH = {'OBS': 'OBS', 'Restream': 'Restream', 'OBS ตรง': 'OBS ตรง (ไม่ใช้ Restream)', 'ทั่วไป': 'ทั่วไป'}
 
 
 def action_options(cfg=None):
@@ -185,7 +199,7 @@ def check_params(s, extra_vars=()):
 
 OBS_WRITE = {'switch_scene', 'set_text_source', 'set_media_source', 'set_image_source', 'apply_scene', 'start_stream',
              'stop_stream', 'start_record', 'stop_record', 'restore_obs'}
-GO_LIVE = {'start_stream', 'channels_on', 'collect_links'}
+GO_LIVE = {'start_stream', 'channels_on', 'collect_links', 'dest_start', 'dest_links'}
 NAME_RE = re.compile(r'^[A-Za-z0-9_\-]{1,40}$')
 
 
@@ -331,6 +345,12 @@ def validate(t):
         errs.append('stop_stream is scheduled before start_stream')
     if 'channels_on' in types and 'start_stream' in types and min(tm(types['channels_on']) or [0]) < min(tm(types['start_stream']) or [0]):
         warns.append('channels_on before start_stream: Restream will wait for the signal')
+    if 'dest_start' in types and 'dest_stop' not in types:
+        errs.append('dest_start without dest_stop: destinations would stay ON')
+    if 'stop_stream' in types and 'dest_start' in types and 'dest_stop' in types and max(tm(types['dest_stop']) or [0]) > min(tm(types['stop_stream']) or [1e12]):
+        errs.append('stop_stream is scheduled before dest_stop (must come after)')
+    if 'dest_start' in types and 'start_stream' in types and min(tm(types['dest_start']) or [0]) < min(tm(types['start_stream']) or [0]):
+        errs.append('dest_start is scheduled before start_stream (destinations start after the main stream)')
     if any(s['type'] == 'set_title_desc' and (s.get('params') or {}).get('create_event') for s in en):
         errs.append('set_title_desc must never create events (create_event is not allowed)')
     return {'errors': errs, 'warnings': warns, 'timeline': {k: v for k, v in sorted(at.items(), key=lambda x: (x[1] is None, x[1] or 0))},
@@ -465,7 +485,7 @@ class FlowRunner:
         return [n['steps'][s['id']] for s in n['flow']['steps'] if s['type'] == typ]
 
     def end_phase(self):
-        return any(x.get('done') or x.get('attempts') for x in self._types_state('channels_off'))
+        return any(x.get('done') or x.get('attempts') for x in self._types_state('channels_off') + self._types_state('dest_stop'))
 
     def tick(self, now):
         e, n = self.e, self.e.night
@@ -480,9 +500,9 @@ class FlowRunner:
             if lead > 0 or now < e.next_try.get(s['id'], 0):
                 continue
             # ---- safety guards
-            if s['type'] == 'stop_stream' and not all(x.get('done') for x in self._types_state('channels_off')):
-                continue   # never StopStream before channels confirmed OFF
-            if s['type'] in ('channels_on', 'collect_links') and self.end_phase():
+            if s['type'] == 'stop_stream' and not all(x.get('done') for x in self._types_state('channels_off') + self._types_state('dest_stop')):
+                continue   # never StopStream before channels confirmed OFF / destinations stopped
+            if s['type'] in ('channels_on', 'collect_links', 'dest_start', 'dest_links') and self.end_phase():
                 e.warn(f"{s['id']}: channels OFF already started -> SKIPPED (never ON after OFF)")
                 self._mark(s, 'skipped'); continue
             if s['type'] in GO_LIVE and now - ss['due'] > e.tm['start_late_limit_s'] and not ss.get('attempts'):
@@ -504,7 +524,7 @@ class FlowRunner:
             if r in ('done', 'skipped', 'failed', 'missed'):
                 self._mark(s, r)
             else:
-                give = float((s.get('params') or {}).get('retry_for_s') or (0 if s['type'] in ('channels_off', 'stop_stream', 'recheck_off', 'wait_media_end', 'channels_on', 'collect_links') else 180))
+                give = float((s.get('params') or {}).get('retry_for_s') or (0 if s['type'] in ('channels_off', 'stop_stream', 'recheck_off', 'wait_media_end', 'channels_on', 'collect_links', 'dest_start', 'dest_stop', 'dest_recheck', 'dest_links') else 180))
                 if give and now - ss['due'] > give:
                     e.warn(f"{s['id']}: gave up after {give:.0f}s"); self._mark(s, 'failed')
                     e.nt.send('error', n['code'], error='step_failed', step=s['id'], status=e.public_status(brief=True))
@@ -519,7 +539,7 @@ class FlowRunner:
         ss = n['steps'][s['id']]
         ss.update(done=True, status=status, at=iso(), at_ts=time.time())
         if status == 'done':
-            k = {'start_stream': 'live_started', 'channels_off': 'channels_off'}.get(s['type'])
+            k = {'start_stream': 'live_started', 'channels_off': 'channels_off', 'dest_stop': 'channels_off'}.get(s['type'])
             if s['type'] == 'switch_scene' and (s.get('params') or {}).get('start_media'):
                 k = 'vdo_switched'
             if k:
@@ -582,12 +602,19 @@ class FlowRunner:
                 stt = ((rc or {}).get(k) or {}).get('status')
                 if stt in ('ok', 'fail'):
                     chk[k + '_reach_obs'] = stt == 'ok'
+        if 'dest_ready' in want:
+            dr = e.direct.ready(n)
+            chk['dest_ready'] = not dr['fails']
+            ss['dest_warnings'] = dr['warnings'][:12]
+            for w_ in dr['warnings'][:8]:
+                e.warn('⚠ ' + w_)
+            chk.update({k: v for k, v in dr['checks'].items() if v is False})
         if 'channels_all_off' in want:
             ch = e.poll_channels(force=True)
             chk['channels_all_off'] = e._all_off(ch) if not e.chan_err else e.chan_err
         if 'token' in want:
             chk['token_works'] = e.rs.info(probe=True).get('access_works')
-        chk = {k: v for k, v in chk.items() if k in want or k == 'obs_reachable' or k.endswith('_exists') or k.endswith('_reach_obs')}
+        chk = {k: v for k, v in chk.items() if k in want or k == 'obs_reachable' or k.endswith('_exists') or k.endswith('_reach_obs') or k.startswith('dest_')}
         fails = [k for k, v in chk.items() if v is not True]
         ss['result'] = {'checks': chk, 'fails': fails}
         e.ev(f"check {s['id']} fails={fails}")
@@ -848,6 +875,89 @@ class FlowRunner:
         e.ev(f'channels OFF readback {rb}')
         ss['readback'] = rb
         return 'done' if rb and all(v is False for v in rb.values()) else 'retry'
+
+    # ---- v3.9 OBS direct (no Restream)
+    def h_dest_prepare(self, s, p, ss):
+        e, n = self.e, self.e.night
+        if time.time() > n['T']:
+            e.warn('dest_prepare: after T -> SKIPPED')
+            errs = {k: v for k, v in (ss.get('result') or {}).items() if str(v).startswith('ERROR')}
+            if errs:
+                e.warn('dest_prepare_failed ' + '; '.join(f'{k}: {v}' for k, v in errs.items())[:300])
+                e.nt.send('error', n['code'], error='dest_prepare_failed', detail=errs, status=e.public_status(brief=True))
+            return 'skipped'
+        if time.time() < ss.get('wait_until', 0):
+            return 'retry'
+        out = e.direct.prepare(n, e.dry())
+        ss['result'] = out
+        e.ev(f'dest_prepare {out}')
+        if any(str(v).startswith('ERROR') for v in out.values()):
+            ss['wait_until'] = time.time() + 20
+            e.warn('dest_prepare: ' + '; '.join(f'{k}: {v}' for k, v in out.items() if str(v).startswith('ERROR'))[:300])
+            return 'retry'
+        return 'done'
+
+    def h_dest_start(self, s, p, ss):
+        e, n = self.e, self.e.night
+        if self.end_phase():
+            return 'skipped'
+        t0 = ss.setdefault('t0', time.time())
+        r, info = e.direct.start(n, e.dry(), t0, float(p.get('wait_start_s') or 0))
+        ss['result'] = info
+        if r == 'done':
+            if e.dry():
+                return self._dry('start destinations (Aitum start_output) + platform go-live')
+            e.ev(f'dest_start {info}')
+            if info.get('late'):
+                e.warn(f"dest_start: not every destination confirmed running within the wait time: {info.get('rows')}")
+        return r
+
+    def h_dest_links(self, s, p, ss):
+        e, n = self.e, self.e.night
+        if e.dry():
+            n['links'] = {}
+            txt = e.direct.share_text(n, {})
+            n['share_text'] = txt; common.atomic_write(common.DATA / f"share_{n['code']}.txt", txt); e.save()
+            return self._dry('collect watch links (share text written with placeholders)')
+        links = e.direct.links(n)
+        n['links'] = links
+        import obsdirect
+        need = [d['id'] for d in obsdirect.enabled() if d['platform'] in ('youtube', 'facebook')]
+        if all(links.get(i) for i in need):
+            txt = e.direct.share_text(n, links)
+            n['share_text'] = txt; common.atomic_write(common.DATA / f"share_{n['code']}.txt", txt); e.save()
+            e.ev('LINKS READY -> share text written')
+            e.nt.send('share_ready', n['code'], share_text=txt, links=links, status=e.public_status(brief=True))
+            return 'done'
+        if time.time() - ss['due'] > float(p.get('giveup_s') or 600):
+            txt = e.direct.share_text(n, links)
+            n['share_text'] = txt; common.atomic_write(common.DATA / f"share_{n['code']}.txt", txt); e.save()
+            miss = [i for i in need if not links.get(i)]
+            e.warn(f'links: gave up, missing {miss}')
+            e.nt.send('error', n['code'], error='links_missing', missing=miss, share_text=txt, status=e.public_status(brief=True))
+            return 'failed'
+        return 'retry'
+
+    def h_dest_stop(self, s, p, ss):
+        e, n = self.e, self.e.night
+        r, info = e.direct.stop(n, e.dry())
+        ss['result'] = info
+        if e.dry():
+            return self._dry('stop each destination output (Aitum stop_output) and confirm')
+        e.ev(f'dest_stop {r} {info}')
+        return r
+
+    def h_dest_recheck(self, s, p, ss):
+        e, n = self.e, self.e.night
+        r, info = e.direct.recheck(n, e.dry(), ss.get('attempts', 1))
+        ss['result'] = info
+        if e.dry():
+            return self._dry('recheck main stream + destinations stopped; finish platform broadcasts')
+        if r != 'done':
+            e.warn(f'dest_recheck: {info} (try #{ss.get("attempts")})')
+        else:
+            e.ev(f'dest_recheck done {info}')
+        return r
 
     def h_recheck_off(self, s, p, ss):
         e = self.e

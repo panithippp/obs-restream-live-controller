@@ -130,3 +130,8 @@ Design:
 * Old system: `oldsystem/obsws_locked.py` + `obslock.py run` wrapper — prepared, applied only after a night ends.
 * Limit: per-computer lock files; only the Mac should command OBS-PC's OBS.
 Sim L (44 checks) ALL PASS; A–E, F–I, J, K still ALL PASS (sim17_*).
+
+## 15. v3.9 OBS direct (no Restream)
+Plan: `obs_direct_plan_TH.md`. Modules: `secretstore.py` (write-only 0600 / Keychain), `platutil.py`, `ytapi.py` (OAuth loopback + Data API v3), `fbapi.py` (Graph live_videos), `tiktok.py` (prep sheet, short-lived key), `obsdirect.py` (destinations registry, OBS side: built-in `SetStreamServiceSettings`, Aitum vendor requests, obs-multi-rtmp read-only; per-destination status; prepare/start/stop/recheck/links/share). Integration: flow steps `dest_*` + template `rerun_direct` (the builtin `rerun` engine is untouched), engine skips Restream polling when the mode is on, server `/direct/*` + `/platform/*`, GUI cards, factory-reset category, scan patterns for Google/Facebook tokens and stream keys.
+Decisions: Restream stays the default; per-destination Aitum status is parsed leniently (get_outputs flag → GetOutputStatus → "sent/unknown" with a Thai note, never blocks the night); Facebook `api` keys only in built-in mode (a new key per live); TikTok never automated; plugin config files are never written.
+

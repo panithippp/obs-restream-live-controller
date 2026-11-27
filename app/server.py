@@ -3,7 +3,7 @@ The GUI page itself is public; the key is injected only for loopback clients."""
 import os, re, threading, json, hmac, secrets, time, urllib.parse, csv, io
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import common, catalog, obsprofiles, flow, scenes, schedules, texttpl, rsaccounts, fsbrowse, sshstore, tapedb, factoryreset, obscopy, html as _html
+import common, catalog, secretstore, ytapi, fbapi, tiktok, obsdirect, platutil, obsprofiles, flow, scenes, schedules, texttpl, rsaccounts, fsbrowse, sshstore, tapedb, factoryreset, obscopy, html as _html
 from common import read_text, atomic_write, log, iso
 
 ACTIONS = ('channels_on', 'channels_off', 'collect_links', 'stop', 'preflight', 'obs_setup', 'screenshot',
@@ -75,9 +75,14 @@ class H(BaseHTTPRequestHandler):
         if path == '/oauth/restream/callback':        # browser redirect from Restream: no API key; protected by the one-time `state`
             ok, msg, aid = rsaccounts.get().handle_callback(q)
             return self._send(200, self._oauth_page(ok, msg), 'text/html; charset=utf-8')
+        if path == '/oauth/youtube/callback':          # v3.9 browser redirect from Google: no API key; one-time `state`
+            ok, msg = ytapi.handle_callback(q)
+            return self._send(200, self._oauth_page(ok, msg, 'YouTube'), 'text/html; charset=utf-8')
         if not self._authed():
             return self._send(401, {'error': 'missing/invalid X-API-Key'})
         try:
+            if path.startswith('/direct/') or path.startswith('/platform/'):
+                return self._direct_get(path, q)
             if path.startswith('/restream/'):
                 return self._restream_get(path, q)
             if path.startswith('/fs/') or path.startswith('/ssh/'):
@@ -187,13 +192,129 @@ class H(BaseHTTPRequestHandler):
             return self._send(500, {'error': f'{type(e).__name__}: {str(e)[:300]}'})
 
     @staticmethod
-    def _oauth_page(ok, msg):
+    def _oauth_page(ok, msg, what='Restream'):
         col = '#0a7d33' if ok else '#b3261e'
         return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                '<title>เชื่อมต่อ Restream</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 16px">'
+                '<title>เชื่อมต่อ ' + what + '</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 16px">'
                 f'<h2 style="color:{col}">{"✓ " if ok else "✗ "}{_html.escape(msg)}</h2>'
                 '<p><a href="/#set" style="font-size:18px">← กลับไปหน้าตั้งค่า RERUN</a></p>'
                 '<p style="color:#666;font-size:13px">หน้านี้ไม่แสดงรหัสหรือโทเคนใด ๆ</p></body>')
+
+    # ---------- v3.9 OBS direct (no Restream) + platform accounts. Nothing here returns a token / key / secret.
+    def _direct_cfg_view(self):
+        c = common.load_config().get('direct') or {}
+        keep = {k: c.get(k) for k in ('provider', 'multi', 'wait_start_s', 'use_keychain')}
+        keep['youtube'] = {k: (c.get('youtube') or {}).get(k) for k in ('privacy', 'auto_start', 'auto_stop', 'made_for_kids', 'latency')}
+        keep['facebook'] = {k: (c.get('facebook') or {}).get(k) for k in ('key_mode', 'privacy')}
+        keep['tiktok'] = {k: (c.get('tiktok') or {}).get(k) for k in ('approved', 'key_ttl_s')}
+        return keep
+
+    def _direct_plat_status(self):
+        return {'youtube': ytapi.public_status(), 'facebook': fbapi.public_status(), 'tiktok': {'eligibility': tiktok.eligibility(), 'key': tiktok.key_state()},
+                'secrets': {'backend': 'keychain' if (secretstore.keychain_available() and (common.load_config().get('direct') or {}).get('use_keychain')) else 'file',
+                            'keychain_available': secretstore.keychain_available()}}
+
+    def _direct_get(self, path, q):
+        E = self.engine
+        if path == '/direct/config':
+            return self._send(200, {'config': self._direct_cfg_view(), 'modes': obsdirect.MODES, 'platforms': obsdirect.PLATFORMS,
+                                    'issues': obsdirect.plan_issues(), 'destinations': obsdirect.load(), 'default_template': catalog.default_template()})
+        if path == '/direct/destinations':
+            return self._send(200, {'destinations': obsdirect.load()})
+        if path == '/direct/status':
+            return self._send(200, E.submit(lambda: E.direct.status(E.night), timeout=30))
+        if path == '/platform/status':
+            return self._send(200, self._direct_plat_status())
+        if path == '/platform/tiktok/prep':
+            res = None
+            code = q.get('code') or ''
+            if code and re.fullmatch(r'[0-9A-Za-z_\-]{1,40}', code):
+                res = (common.read_json(common.DATA / 'nights' / code / 'state.json') or {}).get('resolved')
+            elif E.night:
+                res = E.night.get('resolved')
+            if not res:
+                return self._send(404, {'error': 'no night', 'error_th': 'ยังไม่มีรอบไลฟ์ — ตั้งแผนก่อน หรือระบุ ?code='})
+            return self._send(200, tiktok.prep_sheet(res))
+        return self._send(404, {'error': 'not found'})
+
+    def _direct_post(self, path, b):
+        E = self.engine
+        secret_paths = ('/platform/youtube/client', '/platform/youtube/connect', '/platform/facebook/connect', '/platform/tiktok/key')
+        if path in secret_paths and not self._loopback():
+            return self._send(403, {'error': 'loopback only', 'error_th': 'ใส่รหัส/คีย์ได้เฉพาะจากหน้าเว็บบนเครื่องที่รันโปรแกรม (127.0.0.1) — กันรหัสวิ่งผ่าน LAN แบบไม่เข้ารหัส'})
+        try:
+            if path == '/direct/config':
+                cfg = common.load_config(); d = cfg.setdefault('direct', {})
+                if b.get('provider') in ('restream', 'obs_direct'):
+                    st = cfg.setdefault('startup', {})
+                    if b['provider'] == 'obs_direct' and d.get('provider') != 'obs_direct':
+                        d['prev_template'] = st.get('default_template') or 'rerun'; st['default_template'] = 'rerun_direct'
+                    elif b['provider'] == 'restream' and d.get('provider') == 'obs_direct':
+                        st['default_template'] = d.get('prev_template') or 'rerun'
+                    d['provider'] = b['provider']
+                if b.get('multi') in obsdirect.MODES:
+                    d['multi'] = b['multi']
+                if 'wait_start_s' in b:
+                    d['wait_start_s'] = max(10, min(600, int(b['wait_start_s'])))
+                if 'use_keychain' in b:
+                    d['use_keychain'] = bool(b['use_keychain'])
+                for sec, keys in (('youtube', ('privacy', 'auto_start', 'auto_stop', 'made_for_kids', 'latency')), ('facebook', ('key_mode', 'privacy')), ('tiktok', ('approved',))):
+                    for k in keys:
+                        if k in (b.get(sec) or {}):
+                            v = b[sec][k]
+                            if k == 'privacy' and sec == 'youtube' and v not in ('public', 'unlisted', 'private'):
+                                continue
+                            if k == 'key_mode' and v not in ('api', 'persistent'):
+                                continue
+                            d.setdefault(sec, {})[k] = v
+                common.save_config(cfg)
+                return self._send(200, {'ok': True, 'config': self._direct_cfg_view(), 'issues': obsdirect.plan_issues(), 'default_template': catalog.default_template()})
+            if path == '/direct/destinations':
+                try:
+                    lst = obsdirect.save(b.get('destinations') or [])
+                except obsdirect.DirectError as x:
+                    return self._send(400, {'error': str(x), 'error_th': x.th})
+                return self._send(200, {'ok': True, 'destinations': lst, 'issues': obsdirect.plan_issues()})
+            if path == '/direct/probe':
+                return self._send(200, E.submit(E.direct.probe, timeout=40))
+            if path == '/direct/ready':
+                r = E.submit(lambda: E.direct.ready(E.night), timeout=90)
+                return self._send(200, dict(r, ok=not r['fails']))
+            if path == '/platform/youtube/client':
+                ytapi.set_client(b.get('client_id', ''), b.get('client_secret', ''))
+                return self._send(200, {'ok': True, 'youtube': ytapi.public_status()})
+            if path == '/platform/youtube/connect':
+                return self._send(200, dict(ytapi.connect_url(b.get('redirect_uri') or None), ok=True))
+            if path == '/platform/youtube/disconnect':
+                ytapi.forget_client() if b.get('forget_client') else ytapi.disconnect()
+                return self._send(200, {'ok': True, 'youtube': ytapi.public_status()})
+            if path == '/platform/youtube/test':
+                ch = ytapi.channel_info(); platutil.meta_set('youtube', channel_title=ch.get('title'), channel_id=ch.get('id'))
+                return self._send(200, {'ok': True, 'channel': ch.get('title')})
+            if path == '/platform/facebook/connect':
+                r = fbapi.connect(b.get('page_id', ''), b.get('token', ''), b.get('app_id', ''), b.get('app_secret', ''))
+                return self._send(200, {'ok': True, 'page': r, 'facebook': fbapi.public_status()})
+            if path == '/platform/facebook/disconnect':
+                fbapi.disconnect()
+                return self._send(200, {'ok': True, 'facebook': fbapi.public_status()})
+            if path == '/platform/facebook/test':
+                r = fbapi.graph('GET', '/' + fbapi.page_id(), {'fields': 'name'})
+                return self._send(200, {'ok': True, 'page': r.get('name')})
+            if path == '/platform/tiktok/key':
+                if b.get('clear'):
+                    tiktok.clear_key()
+                else:
+                    tiktok.set_key(b.get('server', ''), b.get('key', ''))
+                return self._send(200, {'ok': True, 'key': tiktok.key_state()})
+            if path == '/platform/tiktok/approved':
+                cfg = common.load_config(); cfg.setdefault('direct', {}).setdefault('tiktok', {})['approved'] = bool(b.get('approved'))
+                common.save_config(cfg)
+                return self._send(200, {'ok': True, 'eligibility': tiktok.eligibility()})
+            return self._send(404, {'error': 'not found'})
+        except platutil.PlatformError as x:
+            return self._send(400, {'error': x.th, 'error_th': x.th, 'auth': bool(x.auth)})
+        except secretstore.SecretError as x:
+            return self._send(400, {'error': str(x), 'error_th': 'เก็บรหัสลับไม่ได้: ' + str(x)[:120]})
 
     def _storage(self, path, q, body, method):
         """v3.6: local folder picker (/fs/*) and SSH storage (/ssh/*)."""
@@ -421,6 +542,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(401, {'error': 'missing/invalid X-API-Key'})
         try:
             body = self._body()
+            if path.startswith('/direct/') or path.startswith('/platform/'):
+                return self._direct_post(path, body if isinstance(body, dict) else {})
             if path.startswith('/restream/'):
                 return self._restream_post(path, body)
             if path.startswith('/ssh/'):

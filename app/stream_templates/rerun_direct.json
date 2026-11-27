@@ -1,0 +1,200 @@
+{
+ "title": "RERUN ไลฟ์ย้อนหลัง — OBS ตรง (ไม่ใช้ Restream)",
+ "note": "v3.9: OBS ส่งตรงไปยัง YouTube/Facebook/TikTok (ช่องเดียวหรือหลายช่องผ่าน Aitum/obs-multi-rtmp). ตั้งปลายทางที่ตั้งค่า → โหมดสตรีม. ลำดับจบ: หยุดปลายทางรายช่อง → หยุดสตรีมหลัก → ตรวจซ้ำ.",
+ "steps": [
+  {
+   "id": "obs_backup",
+   "type": "backup_obs",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "sources": [
+     "Media Source",
+     "Text (GDI+)",
+     "Image"
+    ]
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "obs_setup_media",
+   "type": "set_media_source",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "source": "Media Source",
+    "file": "{video}",
+    "restart_on_activate": true
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "obs_setup_text",
+   "type": "set_text_source",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "source": "Text (GDI+)",
+    "text": "{scroll_text}",
+    "trailing_spaces": 15
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "obs_setup_image",
+   "type": "set_image_source",
+   "at": {
+    "T": -1800
+   },
+   "params": {
+    "source": "Image",
+    "file": "{cover}"
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "dest_prepare",
+   "type": "dest_prepare",
+   "at": {
+    "T": -1750
+   },
+   "params": {
+    "retry_for_s": 900
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "preflight",
+   "type": "check",
+   "at": {
+    "T": -600
+   },
+   "params": {
+    "checks": [
+     "obs_reachable",
+     "obs_idle",
+     "files",
+     "dest_ready"
+    ],
+    "on_fail": "warn"
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "startstream",
+   "type": "start_stream",
+   "at": {
+    "T": 0
+   },
+   "params": {
+    "scene": "IMAGE with Audio"
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "dest_start",
+   "type": "dest_start",
+   "at": {
+    "T": 0
+   },
+   "params": {
+    "wait_start_s": 0
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "links",
+   "type": "dest_links",
+   "at": {
+    "T": 15
+   },
+   "params": {
+    "giveup_s": 600
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "vdo",
+   "type": "switch_scene",
+   "at": {
+    "T": 300
+   },
+   "params": {
+    "scene": "VDO",
+    "start_media": "Media Source",
+    "play_limit_s": 0
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "vdo_end",
+   "type": "wait_media_end",
+   "at": {
+    "end": 0
+   },
+   "params": {
+    "source": "Media Source",
+    "then_scene": "IMAGE with Audio"
+   },
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "dest_stop",
+   "type": "dest_stop",
+   "at": {
+    "end": 180
+   },
+   "params": {},
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "stopstream",
+   "type": "stop_stream",
+   "at": {
+    "end": 300
+   },
+   "params": {},
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "recheck",
+   "type": "dest_recheck",
+   "at": {
+    "after": "stopstream",
+    "offset": 60
+   },
+   "params": {},
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "finish",
+   "type": "restore_obs",
+   "at": {
+    "after": "recheck",
+    "offset": 5
+   },
+   "params": {
+    "only_if_requested": true
+   },
+   "enabled": true,
+   "note": ""
+  }
+ ]
+}

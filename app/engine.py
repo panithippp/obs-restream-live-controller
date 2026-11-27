@@ -35,6 +35,8 @@ class Engine:
         self.lock = threading.RLock()
         import flow as _flow
         self.flow = _flow.FlowRunner(self)
+        import obsdirect as _od
+        self.direct = _od.Direct(self)     # v3.9 OBS-direct mode (inactive unless a night uses dest_* steps or direct.provider=obs_direct)
         self.actions = queue.Queue()
         self.stop_ev = threading.Event()
         self.night = None
@@ -326,6 +328,17 @@ class Engine:
         return True
 
     # ------------------------------------------------------------ status
+    def direct_relevant(self):
+        """v3.9: True when this install/night runs in OBS-direct mode (then Restream polling/token refresh are skipped)."""
+        try:
+            import obsdirect
+            if obsdirect.is_direct_cfg():
+                return True
+        except Exception:
+            pass
+        n = self.night
+        return bool(n and n.get('flow') and any(str(s['type']).startswith('dest_') for s in n['flow']['steps']))
+
     def poll_channels(self, force=False):
         n = self.night
         live = n and n['T'] - 900 <= time.time() <= (n.get('t_end') or n['T'] + 7200) + 1200
@@ -352,6 +365,8 @@ class Engine:
                'labels_th': LABEL_TH, 'steps_order': self._steps_order(n),
                'step_types': {s['id']: s['type'] for s in (n or {}).get('flow', {}).get('steps', [])} if n else {}}
         out['obs_lock'] = self.obs_lock_status()
+        if self.direct_relevant():
+            out['direct'] = self.direct.dstat
         if brief and n:
             out['night'] = {k: n.get(k) for k in ('code', 'date', 'start', 'status', 'armed', 'dry_run', 't_end', 'links', 'warnings', 'template')}
             out['night']['steps'] = {k: {'done': v.get('done'), 'status': v.get('status'), 'at': v.get('at'), 'due': v.get('due_hms')}
@@ -428,8 +443,11 @@ class Engine:
             self._last_tick = now
             self.obs_snap = self.obs.snapshot()
             self.obs_snap['at'] = hms()
-            self.auto_token()
-            self.poll_channels()
+            if self.direct_relevant():
+                self.direct.status(self.night)
+            else:
+                self.auto_token()
+                self.poll_channels()
             self.heartbeat()
         n = self.night
         try:
